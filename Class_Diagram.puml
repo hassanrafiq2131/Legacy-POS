@@ -1,0 +1,241 @@
+@startuml Legacy_POS_System_Class_Diagram
+!theme plain
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+
+title Legacy POS System - Complete Class Diagram
+
+' Entry Point
+class Register {
+    + main(String[]): void
+}
+
+' Authentication Layer
+interface ActionListener {
+    + actionPerformed(ActionEvent): void
+}
+
+class Login_Interface {
+    - username: JTextField
+    - password: JPasswordField
+    - System: POSSystem
+    + Login_Interface()
+}
+
+class POSSystem {
+    - employees: List<Employee>
+    - username: String
+    - password: String
+    - name: String
+    - index: int
+    + logIn(String, String): int
+    + logOut(String): void
+    + checkTemp(): boolean
+    + continueFromTemp(long): String
+}
+
+' Employee Management
+class Employee {
+    - username: String
+    - name: String
+    - position: String
+    - password: String
+    + getUsername(): String
+    + getName(): String
+    + getPosition(): String
+    + getPassword(): String
+    + setName(String): void
+    + setPosition(String): void
+    + setPassword(String): void
+}
+
+class EmployeeManagement {
+    - employees: List<Employee>
+    - employeeDatabase: String
+    + add(String, String, boolean): void
+    + delete(String): boolean
+    + update(String, String, String, String): int
+    + getEmployeeList(): List<Employee>
+}
+
+class Admin_Interface {
+    - employeeManagement: EmployeeManagement
+    + Admin_Interface(POSSystem)
+}
+
+class AddEmployee_Interface {
+    - employeeManagement: EmployeeManagement
+    + AddEmployee_Interface()
+}
+
+class UpdateEmployee_Interface {
+    - employeeManagement: EmployeeManagement
+    + UpdateEmployee_Interface()
+}
+
+' Point of Sale Layer
+abstract class PointOfSale {
+    # totalPrice: double
+    # discount: float
+    # tax: double
+    # inventory: Inventory
+    # databaseItem: List<Item>
+    # transactionItem: List<Item>
+    + startNew(String): boolean
+    + enterItem(int, int): boolean
+    + updateTotal(): double
+    + coupon(String): boolean
+    + removeItems(int): boolean
+    + creditCard(String): boolean
+    + getTotal(): double
+    + getCart(): List<Item>
+    + {abstract} endPOS(String): double
+    + {abstract} deleteTempItem(int): void
+    + {abstract} retrieveTemp(String): void
+}
+
+class POS {
+    + POS()
+    + endPOS(String): double
+    + deleteTempItem(int): void
+    + retrieveTemp(String): void
+}
+
+class POR {
+    - phoneNum: long
+    + POR(long)
+    + endPOS(String): double
+    + deleteTempItem(int): void
+    + retrieveTemp(String): void
+}
+
+class POH {
+    - phone: long
+    - returnList: List<ReturnItem>
+    + POH()
+    + POH(long)
+    + endPOS(String): double
+    + deleteTempItem(int): void
+    + retrieveTemp(String): void
+}
+
+' Inventory Layer
+class Inventory <<Singleton>> {
+    - uniqueInstance: Inventory
+    + getInstance(): Inventory
+    + accessInventory(String, List<Item>): boolean
+    + updateInventory(String, List<Item>, List<Item>, boolean): void
+}
+
+class Item {
+    - itemID: int
+    - itemName: String
+    - price: float
+    - amount: int
+    + Item(int, String, float, int)
+    + getItemID(): int
+    + getItemName(): String
+    + getPrice(): float
+    + getAmount(): int
+    + updateAmount(int): void
+}
+
+' Customer Management
+class Management {
+    - userDatabase: String
+    + Management()
+    + checkUser(Long): Boolean
+    + createUser(Long): boolean
+    + getLatestReturnDate(Long): List<ReturnItem>
+    + addRental(long, List<Item>): void
+    + updateRentalStatus(long, List<ReturnItem>): void
+}
+
+class ReturnItem {
+    - itemID: int
+    - daysSinceReturn: int
+    + ReturnItem(int, int)
+    + getItemID(): int
+    + getDays(): int
+}
+
+' UI Layer
+class Cashier_Interface {
+    - saleButton: JButton
+    - rentalButton: JButton
+    - returnButton: JButton
+    - transaction: Transaction_Interface
+    - system1: POSSystem
+    + Cashier_Interface(POSSystem)
+}
+
+class Transaction_Interface {
+    - pointOfSale: PointOfSale
+    + Transaction_Interface(String, POSSystem)
+}
+
+class EnterItem_Interface {
+    - pointOfSale: PointOfSale
+    + EnterItem_Interface(PointOfSale)
+}
+
+class Payment_Interface {
+    - pointOfSale: PointOfSale
+    + Payment_Interface(PointOfSale, POSSystem)
+}
+
+' Relationships - Inheritance
+ActionListener <|.. Login_Interface
+ActionListener <|.. Admin_Interface
+ActionListener <|.. AddEmployee_Interface
+ActionListener <|.. UpdateEmployee_Interface
+ActionListener <|.. Cashier_Interface
+ActionListener <|.. Transaction_Interface
+ActionListener <|.. EnterItem_Interface
+ActionListener <|.. Payment_Interface
+
+PointOfSale <|-- POS
+PointOfSale <|-- POR
+PointOfSale <|-- POH
+
+' Relationships - Association
+Register --> Login_Interface : creates
+Login_Interface --> POSSystem : uses
+POSSystem --> Employee : manages
+POSSystem --> POS : creates
+POSSystem --> POR : creates
+POSSystem --> POH : creates
+
+EmployeeManagement --> Employee : manages
+Admin_Interface --> EmployeeManagement : uses
+AddEmployee_Interface --> EmployeeManagement : uses
+UpdateEmployee_Interface --> EmployeeManagement : uses
+
+PointOfSale --> Inventory : uses
+PointOfSale --> Item : contains
+Inventory --> Item : manages
+
+POR --> Management : uses
+POH --> Management : uses
+Management --> ReturnItem : returns
+
+Cashier_Interface --> POSSystem : uses
+Cashier_Interface --> Transaction_Interface : creates
+Transaction_Interface --> PointOfSale : uses
+EnterItem_Interface --> PointOfSale : uses
+Payment_Interface --> PointOfSale : uses
+
+note right of Inventory
+  Singleton Pattern
+  Ensures only one
+  instance exists
+end note
+
+note right of PointOfSale
+  Abstract Factory Pattern
+  POS, POR, POH are
+  concrete factories
+end note
+
+@enduml
+

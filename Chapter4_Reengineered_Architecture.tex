@@ -1,0 +1,592 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{float}
+\usepackage{caption}
+
+\geometry{margin=1in}
+
+% Code listing style
+\lstset{
+    basicstyle=\ttfamily\small,
+    breaklines=true,
+    frame=single,
+    backgroundcolor=\color{gray!10},
+    keywordstyle=\color{blue},
+    commentstyle=\color{green!60!black},
+    stringstyle=\color{red},
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    language=TypeScript
+}
+
+% Header and Footer
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{Chapter 4: Reengineered System Architecture}
+\fancyhead[R]{\today}
+\fancyfoot[C]{\thepage}
+
+% Title formatting
+\titleformat{\section}
+{\Large\bfseries}
+{\thesection}{1em}{}
+[\titlerule]
+
+\titleformat{\subsection}
+{\large\bfseries}
+{\thesubsection}{1em}{}
+
+\begin{document}
+
+\section{Reengineered System Architecture (Forward Engineered)}
+
+This chapter presents the forward-engineered architecture of the re-engineered Point of Sale system. The new architecture addresses the limitations identified in the legacy system while preserving all business functionality. The design follows modern software engineering principles, implementing a layered architecture with clear separation of concerns, proper security mechanisms, and scalable data storage.
+
+\subsection{Technology Stack Justification}
+
+The technology stack was carefully selected to address the limitations of the legacy system while providing a modern, maintainable, and scalable foundation for the web-based POS application.
+
+\subsubsection{Backend: Node.js + Express + TypeScript}
+
+\textbf{TypeScript} was chosen as the primary programming language for the backend for several critical reasons:
+
+\begin{itemize}
+    \item \textbf{Type Safety}: Provides static type checking that increases maintainability and safety compared to the dynamic JavaScript runtime. This addresses the code smell of "Primitive Obsession" identified in the legacy system, where data was represented as untyped strings.
+    \item \textbf{Enhanced IDE Support}: Better autocomplete, refactoring capabilities, and error detection during development.
+    \item \textbf{Gradual Adoption}: Allows incremental migration and compatibility with existing JavaScript libraries.
+    \item \textbf{Documentation}: Types serve as inline documentation, making the codebase more self-documenting.
+\end{itemize}
+
+\textbf{Express.js} was selected as the HTTP server framework:
+
+\begin{itemize}
+    \item \textbf{Minimalist Design}: Provides a lightweight, unopinionated framework that naturally maps to REST API patterns.
+    \item \textbf{Mature Ecosystem}: Extensive middleware ecosystem for authentication, validation, logging, and error handling.
+    \item \textbf{Performance}: High-performance, asynchronous I/O model suitable for handling concurrent requests.
+    \item \textbf{Flexibility}: Allows fine-grained control over request/response handling, addressing the tight coupling issues in the legacy system.
+\end{itemize}
+
+\textbf{Node.js Ecosystem} offers:
+
+\begin{itemize}
+    \item Rich libraries for authentication (jsonwebtoken, bcryptjs), validation (express-validator), and MongoDB integration (mongoose).
+    \item Excellent support for building RESTful APIs with proper middleware architecture.
+    \item Active community and extensive package repository (npm).
+\end{itemize}
+
+\subsubsection{Frontend: React + Vite + Tailwind CSS + shadcn-style Components}
+
+\textbf{React} was chosen for the frontend framework:
+
+\begin{itemize}
+    \item \textbf{Component-Based Model}: Ideal for building a modular Point of Sale UI, including login, dashboard, sales screen, rental management, and admin screens. This addresses the monolithic UI structure of the legacy Swing-based system.
+    \item \textbf{Reusability}: Components can be reused across different pages, reducing code duplication.
+    \item \textbf{State Management}: Built-in state management capabilities with hooks and Context API, eliminating the need for external state management libraries for this application.
+    \item \textbf{Ecosystem}: Mature ecosystem with extensive community support and third-party libraries.
+    \item \textbf{Performance}: Virtual DOM and efficient rendering optimize performance for dynamic POS interfaces.
+\end{itemize}
+
+\textbf{Vite} was selected as the build tool:
+
+\begin{itemize}
+    \item \textbf{Fast Development Experience}: Provides near-instantaneous Hot Module Replacement (HMR) during development.
+    \item \textbf{Modern Build System}: Uses native ES modules and esbuild for fast builds.
+    \item \textbf{Optimized Production Builds}: Efficient code splitting and tree-shaking for production deployments.
+\end{itemize}
+
+\textbf{Tailwind CSS and shadcn-inspired UI components}:
+
+\begin{itemize}
+    \item \textbf{Consistent Design}: Yields a consistent, modern look across all application screens.
+    \item \textbf{Maintainable Styling}: Utility-first CSS approach keeps styling maintainable and reduces CSS bloat.
+    \item \textbf{Responsive Design}: Built-in responsive utilities enable mobile-friendly interfaces.
+    \item \textbf{Accessibility}: shadcn components follow accessibility best practices.
+\end{itemize}
+
+\subsubsection{Database: MongoDB}
+
+\textbf{MongoDB} was selected as the database system for several strategic reasons:
+
+\begin{itemize}
+    \item \textbf{Document-Based Structure}: The legacy data is naturally document-like. For example:
+    \begin{itemize}
+        \item Sales contain embedded line items (product details, quantities, prices)
+        \item Rentals contain lists of items with return dates and status
+        \item Customer records include rental history as nested arrays
+    \end{itemize}
+    This document structure maps naturally to MongoDB's schema, simplifying the migration from text files.
+    
+    \item \textbf{Scalability}: MongoDB's horizontal scaling capabilities support future growth and multi-store deployments.
+    
+    \item \textbf{Rich Querying}: Supports complex queries and aggregation pipelines, particularly useful for:
+    \begin{itemize}
+        \item Sales reports and analytics
+        \item Rental history queries
+        \item Inventory management
+        \item Customer lookup and history
+    \end{itemize}
+    
+    \item \textbf{Flexibility}: Schema evolution is easier than with relational databases, allowing for future enhancements without complex migrations.
+    
+    \item \textbf{ACID Transactions}: Modern MongoDB (4.0+) supports multi-document transactions, ensuring data integrity for complex operations like sales with inventory updates.
+\end{itemize}
+
+\textbf{Mongoose ODM} (Object Document Mapper):
+
+\begin{itemize}
+    \item \textbf{Schema Definition}: Simplifies schema definition and validation while preserving flexibility.
+    \item \textbf{Type Safety}: Works seamlessly with TypeScript for type-safe database operations.
+    \item \textbf{Validation}: Built-in validation mechanisms ensure data integrity at the model level.
+    \item \textbf{Middleware}: Supports pre/post hooks for operations like password hashing and data transformation.
+\end{itemize}
+
+\subsection{Target Layered Architecture}
+
+The re-engineered system implements a clean, layered architecture that addresses the tight coupling and mixed responsibilities identified in the legacy system. Each layer has a well-defined responsibility and communicates with adjacent layers through well-defined interfaces.
+
+\subsubsection{Presentation Layer}
+
+The \textbf{React front-end} constitutes the presentation layer and is responsible for:
+
+\begin{itemize}
+    \item Consuming JSON REST APIs from the backend
+    \item Handling all UI concerns, including user interactions, form validation, and visual feedback
+    \item Managing client-side state for UI components
+    \item Implementing routing between different application screens
+    \item Providing responsive, accessible user interfaces
+\end{itemize}
+
+\textbf{Key Components:}
+\begin{itemize}
+    \item \texttt{LoginPage.tsx} - User authentication interface
+    \item \texttt{DashboardPage.tsx} - Main navigation hub for cashiers
+    \item \texttt{SalesPage.tsx} - Point of sale transaction interface
+    \item \texttt{RentalsPage.tsx} - Rental management interface
+    \item \texttt{AdminPage.tsx} - Administrative functions (employee management, reports)
+\end{itemize}
+
+\subsubsection{API / Controller Layer}
+
+\textbf{Express controllers} handle HTTP-specific concerns:
+
+\begin{itemize}
+    \item HTTP request/response handling
+    \item Parameter parsing and validation using express-validator
+    \item Response formatting with consistent JSON structure
+    \item Authentication middleware integration
+    \item Error handling and status code management
+\end{itemize}
+
+\textbf{Controller Structure:}
+\begin{itemize}
+    \item \texttt{authController.ts} - Authentication endpoints (\texttt{/api/auth/login})
+    \item \texttt{productController.ts} - Product management (\texttt{/api/products})
+    \item \texttt{saleController.ts} - Sale transactions (\texttt{/api/sales})
+    \item \texttt{rentalController.ts} - Rental operations (\texttt{/api/rentals})
+    \item \texttt{customerController.ts} - Customer management (\texttt{/api/customers})
+    \item \texttt{employeeController.ts} - Employee management (\texttt{/api/employees})
+    \item \texttt{reportController.ts} - Reporting and analytics (\texttt{/api/reports})
+\end{itemize}
+
+\subsubsection{Service (Business) Layer}
+
+The service layer encapsulates business rules and orchestrates operations:
+
+\begin{itemize}
+    \item \textbf{Authentication Service} (\texttt{authService.ts}): Handles login logic, password verification, JWT token generation, and user session management.
+    \item \textbf{Product Service} (\texttt{productService.ts}): Manages product inventory, stock updates, and product lifecycle operations.
+    \item \textbf{Sale Service} (\texttt{saleService.ts}): Implements sale transaction logic including:
+    \begin{itemize}
+        \item Item validation and price calculation
+        \item Tax calculation (configurable rate)
+        \item Coupon application and discount computation
+        \item Inventory updates during sales
+        \item Transaction recording
+    \end{itemize}
+    \item \textbf{Rental Service} (\texttt{rentalService.ts}): Manages rental operations including:
+    \begin{itemize}
+        \item Rental creation with due date calculation
+        \item Return processing with late fee computation
+        \item Rental status tracking
+        \item Inventory management for rentals
+    \end{itemize}
+    \item \textbf{Customer Service} (\texttt{customerService.ts}): Handles customer creation, lookup, and rental history retrieval.
+    \item \textbf{Employee Service} (\texttt{employeeService.ts}): Manages employee CRUD operations with proper authorization checks.
+\end{itemize}
+
+\subsubsection{Repository / Data Access Layer}
+
+\textbf{Mongoose-based repositories} provide a clean abstraction over database operations:
+
+\begin{itemize}
+    \item \texttt{employeeRepository.ts} - Employee data access operations
+    \item \texttt{productRepository.ts} - Product inventory operations
+    \item \texttt{customerRepository.ts} - Customer data management
+    \item \texttt{saleRepository.ts} - Sale transaction persistence
+    \item \texttt{rentalRepository.ts} - Rental record management
+    \item \texttt{couponRepository.ts} - Coupon code management
+\end{itemize}
+
+Each repository provides a consistent interface for CRUD operations while abstracting the underlying Mongoose model details. This pattern addresses the code duplication identified in the legacy system's file I/O operations.
+
+\subsubsection{Database Layer}
+
+\textbf{MongoDB} provides persistent storage with the following collections:
+
+\begin{itemize}
+    \item \texttt{employees} - Employee accounts and authentication data
+    \item \texttt{products} - Product catalog and inventory
+    \item \texttt{customers} - Customer information
+    \item \texttt{sales} - Completed sale transactions
+    \item \texttt{rentals} - Rental records and return status
+    \item \texttt{coupons} - Valid coupon codes and discount rates
+\end{itemize}
+
+\subsection{System Architecture Diagram}
+
+Figure~\ref{fig:architecture} illustrates the complete system architecture, showing the flow of data and control through all layers of the re-engineered system. The diagram demonstrates the clear separation of concerns and the unidirectional data flow from the presentation layer through to the database.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{architecture_diagram.png}
+    \caption{Re-engineered System Architecture Diagram showing the layered architecture with React frontend, Express API layer, Service layer, Repository layer, and MongoDB database.}
+    \label{fig:architecture}
+\end{figure}
+
+The architecture diagram shows:
+
+\begin{itemize}
+    \item \textbf{Client Layer}: React components (Login, Dashboard, Sales, Rentals, Admin pages)
+    \item \textbf{Communication Protocol}: HTTP/JSON REST API
+    \item \textbf{API Layer}: Express controllers handling route-specific logic
+    \item \textbf{Business Logic Layer}: Service modules implementing business rules
+    \item \textbf{Data Access Layer}: Repository modules abstracting database operations
+    \item \textbf{Database Layer}: MongoDB collections storing persistent data
+\end{itemize}
+
+The arrows indicate the flow of requests (downward) and responses (upward), with services potentially calling multiple repositories for complex operations (e.g., sale service calling both sale repository and product repository for inventory updates).
+
+\subsection{Database Schema}
+
+The database schema was designed to maintain referential integrity while preserving the flexibility needed for a POS system. Figure~\ref{fig:database_schema} presents the Entity-Relationship Diagram (ERD) showing all collections and their relationships.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{database_schema.png}
+    \caption{Database Schema (Entity-Relationship Diagram) showing all MongoDB collections, their attributes, and relationships.}
+    \label{fig:database_schema}
+\end{figure}
+
+\subsubsection{Collection Descriptions}
+
+\textbf{Employee Collection}
+\begin{itemize}
+    \item \texttt{\_id}: MongoDB ObjectId (primary key)
+    \item \texttt{username}: Unique identifier for login (indexed)
+    \item \texttt{name}: Employee full name
+    \item \texttt{position}: Role enum ("Admin" | "Cashier")
+    \item \texttt{passwordHash}: Bcrypt-hashed password (never stored in plain text)
+    \item \texttt{createdAt}, \texttt{updatedAt}: Automatic timestamps
+\end{itemize}
+
+\textbf{Product Collection}
+\begin{itemize}
+    \item \texttt{\_id}: MongoDB ObjectId (primary key)
+    \item \texttt{legacyItemId}: Original item ID from legacy system (for migration tracking, indexed)
+    \item \texttt{name}: Product name (indexed for search)
+    \item \texttt{price}: Unit price (required, must be non-negative)
+    \item \texttt{stockQuantity}: Available inventory quantity (required, must be non-negative)
+    \item \texttt{category}: Optional product category
+    \item \texttt{isRental}: Boolean flag indicating if product can be rented
+    \item \texttt{createdAt}, \texttt{updatedAt}: Automatic timestamps
+\end{itemize}
+
+\textbf{Customer Collection}
+\begin{itemize}
+    \item \texttt{\_id}: MongoDB ObjectId (primary key)
+    \item \texttt{phone}: Customer phone number (unique identifier, indexed)
+    \item \texttt{name}: Optional customer name
+    \item \texttt{createdAt}, \texttt{updatedAt}: Automatic timestamps
+\end{itemize}
+
+\textbf{Coupon Collection}
+\begin{itemize}
+    \item \texttt{\_id}: MongoDB ObjectId (primary key)
+    \item \texttt{code}: Unique coupon code (indexed)
+    \item \texttt{discountRate}: Discount percentage (e.g., 0.10 for 10\%)
+    \item \texttt{isActive}: Boolean flag for enabling/disabling coupons
+    \item \texttt{createdAt}, \texttt{updatedAt}: Automatic timestamps
+\end{itemize}
+
+\textbf{Sale Collection}
+\begin{itemize}
+    \item \texttt{\_id}: MongoDB ObjectId (primary key)
+    \item \texttt{items}: Array of sale items (embedded documents)
+    \begin{itemize}
+        \item \texttt{product}: Reference to Product \texttt{\_id}
+        \item \texttt{productNameSnapshot}: Product name at time of sale (for historical accuracy)
+        \item \texttt{unitPrice}: Price at time of sale
+        \item \texttt{quantity}: Number of items sold
+        \item \texttt{lineTotal}: Calculated line total (unitPrice × quantity)
+    \end{itemize}
+    \item \texttt{subtotal}: Sum of all line totals before tax
+    \item \texttt{taxRate}: Tax rate applied (e.g., 0.06 for 6\%)
+    \item \texttt{totalWithTax}: Final total including tax
+    \item \texttt{couponCode}: Optional coupon code applied
+    \item \texttt{cashier}: Reference to Employee \texttt{\_id} (who processed the sale)
+    \item \texttt{type}: Transaction type enum ("Sale" | "ReturnUnsatisfactory")
+    \item \texttt{createdAt}, \texttt{updatedAt}: Automatic timestamps
+\end{itemize}
+
+\textbf{Rental Collection}
+\begin{itemize}
+    \item \texttt{\_id}: MongoDB ObjectId (primary key)
+    \item \texttt{customer}: Reference to Customer \texttt{\_id}
+    \item \texttt{items}: Array of rental items (embedded documents)
+    \begin{itemize}
+        \item \texttt{product}: Reference to Product \texttt{\_id}
+        \item \texttt{productNameSnapshot}: Product name at time of rental
+        \item \texttt{quantity}: Number of items rented
+    \end{itemize}
+    \item \texttt{rentedAt}: Date and time when rental was created (defaults to current date)
+    \item \texttt{dueDate}: Date when items must be returned (required)
+    \item \texttt{returnedAt}: Date and time when items were returned (optional)
+    \item \texttt{isReturned}: Boolean flag indicating return status
+    \item \texttt{createdAt}, \texttt{updatedAt}: Automatic timestamps
+\end{itemize}
+
+\subsubsection{Relationship Constraints}
+
+The schema enforces the following relationships:
+
+\begin{itemize}
+    \item \textbf{Employee → Sale}: One-to-many relationship. Each sale must have a valid cashier (Employee) reference. This ensures auditability of all transactions.
+    \item \textbf{Customer → Rental}: One-to-many relationship. Each rental belongs to one customer, and customers can have multiple rental records.
+    \item \textbf{Product → Sale Items}: One-to-many relationship. Products can appear in multiple sale transactions. The \texttt{productNameSnapshot} preserves historical data even if product details change.
+    \item \textbf{Product → Rental Items}: One-to-many relationship. Products can be rented multiple times. Similar snapshot mechanism preserves rental history.
+    \item \textbf{Sale → Sale Items}: One-to-many embedded relationship. Sale items are embedded within the sale document for atomic operations and query efficiency.
+    \item \textbf{Rental → Rental Items}: One-to-many embedded relationship. Rental items are embedded within the rental document.
+\end{itemize}
+
+\subsubsection{Indexes and Performance}
+
+The following indexes are defined to optimize query performance:
+
+\begin{itemize}
+    \item \texttt{Employee.username}: Unique index for fast login lookups
+    \item \texttt{Product.legacyItemId}: Index for migration and legacy system compatibility
+    \item \texttt{Product.name}: Index for product search functionality
+    \item \texttt{Customer.phone}: Unique index for customer lookup
+    \item \texttt{Coupon.code}: Unique index for coupon validation
+    \item \texttt{Sale.cashier}: Index for filtering sales by cashier
+    \item \texttt{Sale.createdAt}: Index for date-range queries in reports
+    \item \texttt{Rental.customer}: Index for retrieving customer rental history
+    \item \texttt{Rental.isReturned}: Index for filtering active rentals
+\end{itemize}
+
+\subsubsection{Data Integrity Mechanisms}
+
+The schema implements several data integrity mechanisms:
+
+\begin{itemize}
+    \item \textbf{Required Fields}: Critical fields are marked as required, preventing incomplete records.
+    \item \textbf{Enum Constraints}: Position and type fields use enum validation to ensure only valid values are stored.
+    \item \textbf{Minimum Values}: Numeric fields (price, stockQuantity) have minimum value constraints (≥ 0).
+    \item \textbf{Unique Constraints}: Username, phone, and coupon codes are enforced as unique at the database level.
+    \item \textbf{Referential Integrity}: ObjectId references ensure that related documents exist (enforced at application level with Mongoose population).
+    \item \textbf{Timestamps}: Automatic \texttt{createdAt} and \texttt{updatedAt} fields provide audit trails.
+\end{itemize}
+
+\subsection{Key Design Patterns}
+
+The re-engineered architecture implements several design patterns to address the limitations and code smells identified in the legacy system:
+
+\subsubsection{MVC/MVCS Pattern}
+
+The system follows a Model-View-Controller-Service (MVCS) pattern:
+
+\begin{itemize}
+    \item \textbf{View}: React components handle presentation and user interaction
+    \item \textbf{Controller}: Express controllers manage HTTP concerns and delegate to services
+    \item \textbf{Service}: Service layer contains business logic
+    \item \textbf{Model}: Mongoose models define data structure and validation
+\end{itemize}
+
+This pattern provides clear separation of concerns, addressing the tight coupling between UI and business logic in the legacy system.
+
+\subsubsection{Repository Pattern}
+
+Dedicated repository modules per aggregate (e.g., \texttt{employeeRepository}, \texttt{productRepository}) provide:
+
+\begin{itemize}
+    \item Abstraction over data access operations
+    \item Consistent interface for CRUD operations
+    \item Centralized query logic
+    \item Easy testing through dependency injection
+    \item Elimination of code duplication in data access
+\end{itemize}
+
+This pattern addresses the code duplication identified in the legacy system's file I/O operations, where similar file reading/writing code was scattered across multiple classes.
+
+\subsubsection{Singleton / Configuration Pattern}
+
+Environment configuration is loaded once and injected where needed:
+
+\begin{lstlisting}[style=typescript]
+// config/env.ts
+export const env = {
+    mongoUri: process.env.MONGO_URI || "mongodb://localhost:27017/pos",
+    jwtSecret: process.env.JWT_SECRET || "default-secret",
+    port: parseInt(process.env.PORT || "4000", 10),
+    taxRate: parseFloat(process.env.TAX_RATE || "0.06"),
+    // ... other configuration
+};
+\end{lstlisting}
+
+This eliminates magic numbers and hardcoded values, addressing a major code smell from the legacy system.
+
+\subsubsection{Observer-Style Logging}
+
+Centralized HTTP logging using middleware replaces scattered \texttt{System.out.println} statements:
+
+\begin{lstlisting}[style=typescript]
+// app.ts
+import morgan from "morgan";
+app.use(morgan("dev")); // Logs all HTTP requests with method, URL, status, response time
+\end{lstlisting}
+
+This provides:
+\begin{itemize}
+    \item Consistent log format
+    \item Automatic request/response logging
+    \item Configurable log levels
+    \item Better debugging capabilities
+\end{itemize}
+
+\subsubsection{Middleware Pattern}
+
+Express middleware provides cross-cutting concerns:
+
+\begin{itemize}
+    \item \textbf{Authentication Middleware}: Validates JWT tokens and attaches user context to requests
+    \item \textbf{Error Handler Middleware}: Centralized error handling and response formatting
+    \item \textbf{Validation Middleware}: Input validation using express-validator
+    \item \textbf{Logging Middleware}: Request logging with Morgan
+\end{itemize}
+
+\subsection{Mapping Legacy Components to New System}
+
+Table~\ref{tab:component_mapping} provides a comprehensive mapping of legacy system components to their re-engineered equivalents, demonstrating how functionality was preserved while improving architecture.
+
+\begin{longtable}{|p{6cm}|p{8cm}|}
+\hline
+\textbf{Legacy Component} & \textbf{Reengineered Component(s)} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Legacy Component} & \textbf{Reengineered Component(s)} \\
+\hline
+\endhead
+\hline
+\texttt{Register.java}\newline \texttt{Login\_Interface.java}\newline \texttt{POSSystem.logIn()} & \textbf{React Login Page} (\texttt{LoginPage.tsx})\newline \textbf{API Endpoint}: \texttt{/api/auth/login}\newline \textbf{Service}: \texttt{authService.ts} with JWT-based authentication\newline \textbf{Model}: \texttt{EmployeeModel} in MongoDB (with password hashing)\newline \textbf{Middleware}: \texttt{auth.ts} for token validation \\
+\hline
+\texttt{Cashier\_Interface.java}\newline \texttt{Transaction\_Interface.java}\newline \texttt{EnterItem\_Interface.java}\newline \texttt{Payment\_Interface.java} & \textbf{React Pages}: "Cashier Dashboard" (\texttt{DashboardPage.tsx}) and "POS Transaction" (\texttt{SalesPage.tsx})\newline \textbf{API Endpoints}: \texttt{/api/products}, \texttt{/api/sales}\newline \textbf{Services}: \texttt{saleService.ts}, \texttt{productService.ts}\newline \textbf{Repositories}: \texttt{saleRepository.ts}, \texttt{productRepository.ts} \\
+\hline
+\texttt{Admin\_Interface.java}\newline \texttt{EmployeeManagement.java}\newline \texttt{AddEmployee\_Interface.java}\newline \texttt{UpdateEmployee\_Interface.java} & \textbf{React Admin Pages} (\texttt{AdminPage.tsx}) for employee management\newline \textbf{API Endpoints}: \texttt{/api/employees} (GET, POST, PUT, DELETE)\newline \textbf{Service}: \texttt{employeeService.ts}\newline \textbf{Repository}: \texttt{employeeRepository.ts} \\
+\hline
+\texttt{Inventory.java} (Singleton)\newline \texttt{Item.java}\newline \texttt{itemDatabase.txt} & \textbf{Model}: \texttt{ProductModel} (MongoDB collection \texttt{products})\newline \textbf{Repository}: \texttt{productRepository.ts}\newline \textbf{Service}: \texttt{productService.ts}\newline \textbf{Stock Updates}: Handled within \texttt{saleService.ts} and \texttt{rentalService.ts} using MongoDB transactions \\
+\hline
+\texttt{PointOfSale.java} (abstract)\newline \texttt{POS.java}\newline \texttt{POR.java}\newline \texttt{POH.java} & \textbf{Services}: \texttt{saleService.ts}, \texttt{rentalService.ts}\newline \textbf{Controllers}: \texttt{saleController.ts}, \texttt{rentalController.ts}\newline \textbf{Models}: \texttt{SaleModel}, \texttt{RentalModel}\newline \textbf{Business Logic}: Tax calculation, coupon application, late fee computation preserved in service layer \\
+\hline
+\texttt{Management.java}\newline \texttt{userDatabase.txt}\newline \texttt{ReturnItem.java} & \textbf{Models}: \texttt{CustomerModel} (collection \texttt{customers}), \texttt{RentalModel} (collection \texttt{rentals})\newline \textbf{Service}: \texttt{customerService.ts}, \texttt{rentalService.ts}\newline \textbf{Repository}: \texttt{customerRepository.ts}, \texttt{rentalRepository.ts}\newline \textbf{Rental History}: Stored in \texttt{RentalModel} with proper date tracking and return status \\
+\hline
+\texttt{couponNumber.txt}\newline Coupon logic in \texttt{PointOfSale.coupon()} & \textbf{Model}: \texttt{CouponModel} (collection \texttt{coupons})\newline \textbf{Repository}: \texttt{couponRepository.ts}\newline \textbf{Service}: Discount applied in \texttt{saleService.ts}\newline \textbf{Features}: Active/inactive flag, configurable discount rates \\
+\hline
+\texttt{saleInvoiceRecord.txt}\newline \texttt{returnSale.txt} & \textbf{Model}: \texttt{SaleModel} (collection \texttt{sales})\newline \textbf{Type Field}: Supports both "Sale" and "ReturnUnsatisfactory" types\newline \textbf{Reporting}: Aggregated via \texttt{reportController.ts} and \texttt{/api/reports/sales-summary}\newline \textbf{Features}: Embedded line items, timestamps, cashier tracking \\
+\hline
+\texttt{employeeDatabase.txt}\newline \texttt{employeeLogfile.txt} & \textbf{Model}: \texttt{EmployeeModel} (collection \texttt{employees})\newline \textbf{Security}: Passwords hashed with bcrypt (10 salt rounds)\newline \textbf{Logging}: HTTP request logging via Morgan middleware\newline \textbf{Timestamps}: Automatic \texttt{createdAt} and \texttt{updatedAt} fields \\
+\hline
+\texttt{temp.txt} (temporary transactions) & \textbf{Client-Side State}: React state management for in-progress transactions\newline \textbf{Session Storage}: Browser sessionStorage for transaction recovery\newline \textbf{Alternative}: Could be implemented as draft transactions in MongoDB with TTL index \\
+\hline
+File I/O operations scattered across classes & \textbf{Repository Pattern}: Centralized data access in repository modules\newline \textbf{Mongoose ODM}: Type-safe database operations\newline \textbf{Transactions}: MongoDB transactions for atomic operations\newline \textbf{Error Handling}: Centralized error handling middleware \\
+\hline
+\texttt{System.out.println()} logging & \textbf{Morgan Middleware}: HTTP request/response logging\newline \textbf{Structured Logging}: JSON format for production environments\newline \textbf{Log Levels}: Configurable based on environment \\
+\hline
+Hardcoded file paths & \textbf{Environment Configuration}: \texttt{config/env.ts} with environment variables\newline \textbf{Flexibility}: Different configurations for development, testing, production \\
+\hline
+Empty catch blocks & \textbf{Error Handler Middleware}: Centralized error handling\newline \textbf{Error Responses}: Consistent error response format\newline \textbf{Status Codes}: Proper HTTP status codes \\
+\hline
+\end{longtable}
+\caption{Mapping of Legacy System Components to Re-engineered Components}
+\label{tab:component_mapping}
+
+\subsection{API Endpoint Structure}
+
+The re-engineered system exposes a RESTful API with the following endpoint structure:
+
+\begin{itemize}
+    \item \texttt{POST /api/auth/login} - User authentication
+    \item \texttt{GET /api/products} - List all products
+    \item \texttt{POST /api/products} - Create new product (Admin only)
+    \item \texttt{PUT /api/products/:id} - Update product (Admin only)
+    \item \texttt{DELETE /api/products/:id} - Delete product (Admin only)
+    \item \texttt{POST /api/sales} - Create sale transaction
+    \item \texttt{GET /api/sales} - List sales (with optional filters)
+    \item \texttt{POST /api/rentals} - Create rental transaction
+    \item \texttt{GET /api/rentals} - List rentals (with optional customer filter)
+    \item \texttt{PUT /api/rentals/:id/return} - Process rental return
+    \item \texttt{GET /api/customers} - List customers
+    \item \texttt{POST /api/customers} - Create customer
+    \item \texttt{GET /api/employees} - List employees (Admin only)
+    \item \texttt{POST /api/employees} - Create employee (Admin only)
+    \item \texttt{PUT /api/employees/:id} - Update employee (Admin only)
+    \item \texttt{DELETE /api/employees/:id} - Delete employee (Admin only)
+    \item \texttt{GET /api/reports/sales-summary} - Sales analytics and reports
+\end{itemize}
+
+All endpoints (except \texttt{/api/auth/login}) require JWT authentication via the \texttt{Authorization: Bearer <token>} header.
+
+\subsection{Security Improvements}
+
+The re-engineered system implements several security enhancements over the legacy system:
+
+\begin{itemize}
+    \item \textbf{Password Hashing}: All passwords are hashed using bcrypt with 10 salt rounds, addressing the critical security vulnerability of plain text password storage.
+    \item \textbf{JWT Authentication}: Stateless authentication using JSON Web Tokens eliminates the need for server-side session storage.
+    \item \textbf{Token Expiration}: JWT tokens expire after 8 hours, requiring re-authentication.
+    \item \textbf{Role-Based Access Control}: Middleware enforces role-based access (Admin vs Cashier) at the API level.
+    \item \textbf{Input Validation}: All user inputs are validated using express-validator before processing.
+    \item \textbf{SQL Injection Prevention}: Mongoose ODM provides built-in protection against injection attacks.
+    \item \textbf{CORS Configuration}: Cross-Origin Resource Sharing is properly configured for the frontend domain.
+\end{itemize}
+
+\subsection{Summary}
+
+The re-engineered system architecture successfully addresses all major limitations identified in the legacy system:
+
+\begin{itemize}
+    \item \textbf{Modularity}: Clear separation of concerns across five distinct layers
+    \item \textbf{Scalability}: MongoDB horizontal scaling and stateless API design
+    \item \textbf{Security}: Proper authentication, authorization, and data protection
+    \item \textbf{Maintainability}: TypeScript types, clean code structure, and design patterns
+    \item \textbf{Testability}: Layered architecture enables unit testing of each component
+    \item \textbf{Data Integrity}: MongoDB transactions and schema validation
+    \item \textbf{Performance}: Efficient queries with proper indexing
+    \item \textbf{Extensibility}: Easy to add new features without modifying existing code
+\end{itemize}
+
+The architecture provides a solid foundation for future enhancements while maintaining full functional compatibility with the legacy system.
+
+\end{document}
+

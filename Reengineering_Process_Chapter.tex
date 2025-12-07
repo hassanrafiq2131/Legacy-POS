@@ -1,0 +1,829 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{multirow}
+\usepackage{array}
+
+\geometry{margin=1in}
+
+% Code listing style
+\lstset{
+    basicstyle=\ttfamily\small,
+    breaklines=true,
+    frame=single,
+    backgroundcolor=\color{gray!10},
+    keywordstyle=\color{blue},
+    commentstyle=\color{green!60!black},
+    stringstyle=\color{red},
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    language=Java
+}
+
+% TypeScript listing style
+\lstdefinestyle{typescript}{
+    basicstyle=\ttfamily\small,
+    breaklines=true,
+    frame=single,
+    backgroundcolor=\color{gray!10},
+    keywordstyle=\color{blue},
+    commentstyle=\color{green!60!black},
+    stringstyle=\color{red},
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    language=TypeScript
+}
+
+% Header and Footer
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{Re-engineering Process and Approach}
+\fancyhead[R]{\today}
+\fancyfoot[C]{\thepage}
+
+% Title formatting
+\titleformat{\section}
+{\Large\bfseries}
+{\thesection}{1em}{}
+[\titlerule]
+
+\titleformat{\subsection}
+{\large\bfseries}
+{\thesubsection}{1em}{}
+
+\begin{document}
+
+\section{Re-engineering Process and Approach}
+
+This chapter documents the comprehensive re-engineering process undertaken to transform the legacy Java-based desktop Point of Sale (POS) system into a modern web-based application. The re-engineering process followed a systematic approach comprising three major phases: \textbf{Inventory Analysis}, \textbf{Reverse Engineering}, and \textbf{Code and Data Restructuring}. Each phase was critical in understanding the existing system, identifying improvement opportunities, and successfully migrating to a modern architecture.
+
+\subsection{Overview of Re-engineering Strategy}
+
+The re-engineering effort was guided by the following principles:
+\begin{itemize}
+    \item \textbf{Preserve Business Logic}: Maintain all functional requirements and business rules from the legacy system
+    \item \textbf{Modernize Architecture}: Transform from monolithic desktop application to layered web architecture
+    \item \textbf{Improve Maintainability}: Address code smells and technical debt identified in the legacy system
+    \item \textbf{Enhance Security}: Implement proper authentication, authorization, and data protection mechanisms
+    \item \textbf{Ensure Data Integrity}: Migrate all legacy data while maintaining referential integrity
+    \item \textbf{Enable Scalability}: Design for multi-user access and future growth
+\end{itemize}
+
+\subsection{Re-engineering Phases}
+
+The re-engineering process was organized into three distinct phases, each with specific objectives and deliverables:
+
+\begin{enumerate}
+    \item \textbf{Phase 1: Inventory Analysis} - Comprehensive analysis of the legacy system
+    \item \textbf{Phase 2: Reverse Engineering} - Understanding system behavior and dependencies
+    \item \textbf{Phase 3: Code and Data Restructuring} - Transformation and migration to new architecture
+\end{enumerate}
+
+\section{Phase 1: Inventory Analysis}
+
+The inventory analysis phase involved a systematic examination of the legacy codebase to understand its structure, identify all components, and document the existing system architecture.
+
+\subsection{Objectives}
+
+The primary objectives of the inventory analysis phase were:
+\begin{itemize}
+    \item Identify all classes, interfaces, and their relationships
+    \item Document the system architecture and design patterns
+    \item Catalog all database files and their formats
+    \item Identify code smells and technical debt
+    \item Understand data flow and business logic
+    \item Document user interfaces and their interactions
+\end{itemize}
+
+\subsection{Methodology}
+
+The inventory analysis was conducted through:
+\begin{enumerate}
+    \item \textbf{Codebase Exploration}: Systematic review of all source files in the \texttt{src/} directory
+    \item \textbf{Static Code Analysis}: Examination of class structures, inheritance hierarchies, and dependencies
+    \item \textbf{Documentation Review}: Analysis of existing README files and comments
+    \item \textbf{Database Schema Analysis}: Examination of text file formats and data structures
+    \item \textbf{Pattern Recognition}: Identification of design patterns and architectural decisions
+\end{enumerate}
+
+\subsection{Key Findings}
+
+\subsubsection{System Components Identified}
+
+The inventory analysis revealed the following system structure:
+
+\begin{longtable}{|p{4cm}|p{10cm}|}
+\hline
+\textbf{Component Category} & \textbf{Components Identified} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Component Category} & \textbf{Components Identified} \\
+\hline
+\endhead
+\hline
+\textbf{Entry Point} & \texttt{Register.java} (1 class) \\
+\hline
+\textbf{Authentication Module} & \texttt{POSSystem.java}, \texttt{Login\_Interface.java} (2 classes) \\
+\hline
+\textbf{Employee Management} & \texttt{Employee.java}, \texttt{EmployeeManagement.java}, \texttt{Admin\_Interface.java}, \texttt{AddEmployee\_Interface.java}, \texttt{UpdateEmployee\_Interface.java} (5 classes) \\
+\hline
+\textbf{Transaction Processing} & \texttt{PointOfSale.java} (abstract), \texttt{POS.java}, \texttt{POR.java}, \texttt{POH.java}, \texttt{Transaction\_Interface.java}, \texttt{EnterItem\_Interface.java}, \texttt{Payment\_Interface.java}, \texttt{Cashier\_Interface.java} (8 classes) \\
+\hline
+\textbf{Inventory Management} & \texttt{Inventory.java} (Singleton), \texttt{Item.java} (2 classes) \\
+\hline
+\textbf{Customer Management} & \texttt{Management.java}, \texttt{ReturnItem.java} (2 classes) \\
+\hline
+\textbf{Database Files} & 9 text files in \texttt{Database/} directory \\
+\hline
+\textbf{Total Classes} & 20 Java classes \\
+\hline
+\textbf{Total Interfaces} & 8 Swing GUI interfaces \\
+\hline
+\end{longtable}
+
+\subsubsection{Architecture Patterns Identified}
+
+\begin{itemize}
+    \item \textbf{Singleton Pattern}: Implemented in \texttt{Inventory.java} to ensure single instance
+    \item \textbf{Abstract Factory Pattern}: \texttt{PointOfSale} abstract class with concrete implementations (\texttt{POS}, \texttt{POR}, \texttt{POH})
+    \item \textbf{Observer Pattern}: All GUI classes implement \texttt{ActionListener} interface
+    \item \textbf{Layered Architecture}: Presentation (Swing), Business Logic (Java classes), Data Access (File I/O)
+\end{itemize}
+
+\subsubsection{Database Structure Analysis}
+
+The legacy system used 9 text files for data persistence:
+
+\begin{itemize}
+    \item \texttt{employeeDatabase.txt} - Employee credentials and information
+    \item \texttt{itemDatabase.txt} - Product inventory data
+    \item \texttt{userDatabase.txt} - Customer information and rental history
+    \item \texttt{rentalDatabase.txt} - Rental-specific inventory
+    \item \texttt{couponNumber.txt} - Valid coupon codes
+    \item \texttt{employeeLogfile.txt} - Login/logout audit trail
+    \item \texttt{saleInvoiceRecord.txt} - Completed sale transactions
+    \item \texttt{returnSale.txt} - Return transaction records
+    \item \texttt{temp.txt} - Temporary transaction state
+\end{itemize}
+
+\subsubsection{Code Smells Identified}
+
+The inventory analysis identified 12 code smells and 10 data smells, including:
+\begin{itemize}
+    \item Magic numbers (tax rates, discount multipliers)
+    \item Dead code (commented-out sections)
+    \item Empty catch blocks
+    \item System.out.println for logging
+    \item Long methods (exceeding 50 lines)
+    \item Code duplication
+    \item Hardcoded file paths
+    \item Plain text password storage
+    \item No input validation
+    \item File-based storage limitations
+\end{itemize}
+
+\subsection{Deliverables}
+
+The inventory analysis phase produced:
+\begin{enumerate}
+    \item Complete system overview document
+    \item Module inventory with detailed descriptions
+    \item Class diagram showing all relationships
+    \item Database schema documentation
+    \item Code and data smells analysis report
+    \item Technology stack documentation
+\end{enumerate}
+
+\section{Phase 2: Reverse Engineering}
+
+Reverse engineering involved analyzing the legacy system's runtime behavior, understanding data flow, and mapping business logic to functional requirements.
+
+\subsection{Objectives}
+
+The reverse engineering phase aimed to:
+\begin{itemize}
+    \item Understand system workflows and business processes
+    \item Map legacy code to functional requirements
+    \item Identify implicit business rules
+    \item Understand data relationships and dependencies
+    \item Document transaction flows
+    \item Identify integration points
+\end{itemize}
+
+\subsection{Methodology}
+
+Reverse engineering was performed through:
+
+\subsubsection{Code Flow Analysis}
+
+Systematic tracing of execution paths:
+\begin{itemize}
+    \item \textbf{Entry Point Analysis}: Tracing from \texttt{Register.main()} through system initialization
+    \item \textbf{Authentication Flow}: Understanding login process from \texttt{Login\_Interface} to \texttt{POSSystem.logIn()}
+    \item \textbf{Transaction Flow}: Mapping sale, rental, and return processes
+    \item \textbf{Data Flow}: Tracking data from UI through business logic to file storage
+\end{itemize}
+
+\subsubsection{Business Logic Extraction}
+
+Key business rules identified:
+
+\begin{longtable}{|p{5cm}|p{9cm}|}
+\hline
+\textbf{Business Rule} & \textbf{Implementation Location} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Business Rule} & \textbf{Implementation Location} \\
+\hline
+\endhead
+\hline
+Tax Calculation (6\%) & \texttt{PointOfSale.java}, Line 10: \texttt{tax=1.06} \\
+\hline
+Coupon Discount (10\%) & \texttt{PointOfSale.java}, Line 8: \texttt{discount = 0.90f} \\
+\hline
+Late Fee Calculation & \texttt{POH.java}, Line 114: \texttt{itemPrice × 0.1 × daysOverdue} \\
+\hline
+Credit Card Validation & \texttt{PointOfSale.java}, \texttt{creditCard()} method - 16-digit numeric check \\
+\hline
+Role-Based Access & \texttt{POSSystem.java}, \texttt{logIn()} returns 1 (Cashier) or 2 (Admin) \\
+\hline
+Inventory Updates & \texttt{Inventory.java}, \texttt{updateInventory()} - decreases for sales/rentals, increases for returns \\
+\hline
+Rental Tracking & \texttt{Management.java}, \texttt{addRental()} stores phone, itemID, return date, returned status \\
+\hline
+\end{longtable}
+
+\subsubsection{Workflow Documentation}
+
+Three primary workflows were reverse-engineered:
+
+\begin{enumerate}
+    \item \textbf{Sale Workflow}:
+    \begin{itemize}
+        \item Cashier selects "Sale" from \texttt{Cashier\_Interface}
+        \item \texttt{Transaction\_Interface} creates \texttt{POS} instance
+        \item Items added via \texttt{EnterItem\_Interface}
+        \item Coupon applied (optional) via \texttt{PointOfSale.coupon()}
+        \item Tax calculated (6\%) on total
+        \item Payment processed via \texttt{Payment\_Interface}
+        \item Transaction finalized via \texttt{POS.endPOS()}
+        \item Inventory updated, invoice recorded
+    \end{itemize}
+    
+    \item \textbf{Rental Workflow}:
+    \begin{itemize}
+        \item Cashier selects "Rental" from \texttt{Cashier\_Interface}
+        \item Customer phone number entered
+        \item \texttt{Management.checkUser()} verifies customer existence
+        \item If new customer, \texttt{Management.createUser()} creates record
+        \item \texttt{POR} instance created with phone number
+        \item Items added to rental transaction
+        \item Return date calculated and stored
+        \item \texttt{POR.endPOS()} records rental in \texttt{userDatabase.txt}
+        \item Inventory updated
+    \end{itemize}
+    
+    \item \textbf{Return Workflow}:
+    \begin{itemize}
+        \item Cashier selects "Returns" from \texttt{Cashier\_Interface}
+        \item Customer phone number entered
+        \item \texttt{Management.getLatestReturnDate()} retrieves outstanding rentals
+        \item \texttt{POH} instance created
+        \item Items marked for return
+        \item Late fees calculated for overdue items
+        \item \texttt{POH.endPOS()} updates rental status and inventory
+        \item Return transaction recorded
+    \end{itemize}
+\end{enumerate}
+
+\subsubsection{Dependency Mapping}
+
+The reverse engineering process mapped all class dependencies:
+
+\begin{itemize}
+    \item \texttt{Register} → \texttt{Login\_Interface} → \texttt{POSSystem}
+    \item \texttt{POSSystem} → \texttt{Employee}, \texttt{POS}, \texttt{POR}, \texttt{POH}
+    \item \texttt{PointOfSale} → \texttt{Inventory} (Singleton), \texttt{Item}
+    \item \texttt{POS/POR/POH} → \texttt{PointOfSale}, \texttt{Management}
+    \item \texttt{Management} → \texttt{ReturnItem}
+    \item \texttt{EmployeeManagement} → \texttt{Employee}
+    \item All UI classes → Corresponding business logic classes
+\end{itemize}
+
+\subsection{Key Discoveries}
+
+\subsubsection{Hidden Business Rules}
+
+Several implicit business rules were discovered:
+\begin{itemize}
+    \item Username generation: Auto-incremented from last employee username
+    \item Temporary transaction recovery: System checks \texttt{temp.txt} on startup
+    \item Return date format: MM/dd/yy stored in \texttt{userDatabase.txt}
+    \item Rental status tracking: Boolean flag (true/false) for returned status
+    \item Invoice recording: All sales logged with timestamp in \texttt{saleInvoiceRecord.txt}
+\end{itemize}
+
+\subsubsection{Data Integrity Issues}
+
+Reverse engineering revealed several data integrity concerns:
+\begin{itemize}
+    \item No referential integrity checks (e.g., itemID in rental may not exist in inventory)
+    \item No transaction rollback mechanism
+    \item Race conditions possible in multi-user scenarios
+    \item No validation of data formats before file writes
+    \item Potential data corruption from concurrent file access
+\end{itemize}
+
+\subsection{Deliverables}
+
+The reverse engineering phase produced:
+\begin{enumerate}
+    \item Complete workflow diagrams
+    \item Business logic documentation
+    \item Dependency graph
+    \item Data flow diagrams
+    \item Functional requirements mapping
+    \item Risk assessment document
+\end{enumerate}
+
+\section{Phase 3: Code and Data Restructuring}
+
+The restructuring phase involved transforming the legacy architecture into a modern web-based system with improved design, security, and maintainability.
+
+\subsection{Architecture Transformation}
+
+\subsubsection{Legacy Architecture}
+
+The legacy system followed a monolithic desktop architecture:
+
+\begin{itemize}
+    \item \textbf{Presentation Layer}: Java Swing GUI components
+    \item \textbf{Business Logic Layer}: Java classes with mixed responsibilities
+    \item \textbf{Data Access Layer}: Direct file I/O operations embedded in business logic
+    \item \textbf{Storage}: Plain text files in \texttt{Database/} directory
+\end{itemize}
+
+\subsubsection{Re-engineered Architecture}
+
+The new system implements a modern layered web architecture:
+
+\begin{itemize}
+    \item \textbf{Presentation Layer}: React + TypeScript frontend with Tailwind CSS
+    \item \textbf{API Layer}: Express.js RESTful API with TypeScript
+    \item \textbf{Business Logic Layer}: Service layer with clear separation of concerns
+    \item \textbf{Data Access Layer}: Repository pattern with Mongoose ODM
+    \item \textbf{Storage}: MongoDB database with proper schema design
+\end{itemize}
+
+\subsection{Technology Stack Migration}
+
+\begin{longtable}{|p{4cm}|p{5cm}|p{5cm}|}
+\hline
+\textbf{Component} & \textbf{Legacy Technology} & \textbf{Re-engineered Technology} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Component} & \textbf{Legacy Technology} & \textbf{Re-engineered Technology} \\
+\hline
+\endhead
+\hline
+Programming Language & Java SE & TypeScript (Node.js + React) \\
+\hline
+UI Framework & Java Swing & React 18.3 + Tailwind CSS \\
+\hline
+Backend Framework & N/A (Standalone classes) & Express.js 4.19 \\
+\hline
+Database & Text files & MongoDB 8.5 (via Mongoose) \\
+\hline
+Authentication & Plain text passwords & JWT tokens + bcrypt hashing \\
+\hline
+Build Tool & Apache Ant & Vite (frontend), TypeScript compiler (backend) \\
+\hline
+Package Manager & N/A & npm \\
+\hline
+Validation & Minimal & express-validator \\
+\hline
+Logging & System.out.println & Morgan HTTP logger \\
+\hline
+Error Handling & Try-catch blocks & Centralized error handler middleware \\
+\hline
+\end{longtable}
+
+\subsection{Code Restructuring}
+
+\subsubsection{Layered Architecture Implementation}
+
+The re-engineered system implements a clean layered architecture:
+
+\textbf{1. Routes Layer} (\texttt{backend/src/routes/})
+\begin{itemize}
+    \item Defines API endpoints
+    \item Maps HTTP methods to controller methods
+    \item Applies middleware (authentication, validation)
+    \item Example: \texttt{/api/auth/login}, \texttt{/api/products}, \texttt{/api/sales}
+\end{itemize}
+
+\textbf{2. Controllers Layer} (\texttt{backend/src/controllers/})
+\begin{itemize}
+    \item Handles HTTP requests and responses
+    \item Validates input using express-validator
+    \item Delegates business logic to services
+    \item Returns standardized API responses
+    \item Example: \texttt{authController.ts}, \texttt{saleController.ts}
+\end{itemize}
+
+\textbf{3. Services Layer} (\texttt{backend/src/services/})
+\begin{itemize}
+    \item Contains business logic
+    \item Orchestrates multiple repository calls
+    \item Implements business rules and validations
+    \item Example: \texttt{authService.ts}, \texttt{saleService.ts}, \texttt{rentalService.ts}
+\end{itemize}
+
+\textbf{4. Repositories Layer} (\texttt{backend/src/repositories/})
+\begin{itemize}
+    \item Abstracts data access operations
+    \item Provides CRUD operations for entities
+    \item Uses Mongoose models for database interactions
+    \item Example: \texttt{productRepository.ts}, \texttt{customerRepository.ts}
+\end{itemize}
+
+\textbf{5. Models Layer} (\texttt{backend/src/models/})
+\begin{itemize}
+    \item Defines data schemas using Mongoose
+    \item Enforces data validation and constraints
+    \item Provides TypeScript interfaces
+    \item Example: \texttt{Employee.ts}, \texttt{Product.ts}, \texttt{Sale.ts}
+\end{itemize}
+
+\subsubsection{Design Pattern Refactoring}
+
+\textbf{Singleton Pattern Migration}
+
+Legacy implementation:
+\begin{lstlisting}[style=typescript]
+// Legacy: Inventory.java
+private static Inventory uniqueInstance = null;
+public static synchronized Inventory getInstance() {
+    if (uniqueInstance == null)
+        uniqueInstance = new Inventory();
+    return uniqueInstance;
+}
+\end{lstlisting}
+
+Re-engineered approach: Repository pattern eliminates need for Singleton:
+\begin{lstlisting}[style=typescript]
+// Re-engineered: productRepository.ts
+export const productRepository = {
+    async findById(id: string): Promise<ProductDoc | null> {
+        return ProductModel.findById(id).exec();
+    },
+    async update(id: string, update: Partial<ProductAttrs>): Promise<ProductDoc | null> {
+        return ProductModel.findByIdAndUpdate(id, update, { new: true }).exec();
+    }
+};
+\end{lstlisting}
+
+\textbf{Abstract Factory Pattern Migration}
+
+Legacy implementation used \texttt{PointOfSale} abstract class with \texttt{POS}, \texttt{POR}, \texttt{POH} subclasses.
+
+Re-engineered approach: Service-based architecture with separate services:
+\begin{itemize}
+    \item \texttt{saleService.ts} - Handles sale transactions
+    \item \texttt{rentalService.ts} - Handles rental transactions
+    \item \texttt{customerService.ts} - Handles return processing
+\end{itemize}
+
+This approach provides better separation of concerns and eliminates the need for inheritance hierarchy.
+
+\subsubsection{Code Smell Remediation}
+
+\textbf{1. Magic Numbers Elimination}
+
+Legacy code:
+\begin{lstlisting}[language=Java]
+public double tax=1.06;
+private static float discount = 0.90f;
+\end{lstlisting}
+
+Re-engineered code:
+\begin{lstlisting}[style=typescript]
+// config/env.ts
+export const env = {
+    taxRate: parseFloat(process.env.TAX_RATE || "0.06"),
+    couponDiscountRate: parseFloat(process.env.COUPON_DISCOUNT || "0.10"),
+    lateFeeMultiplier: parseFloat(process.env.LATE_FEE_MULTIPLIER || "0.1")
+};
+\end{lstlisting}
+
+\textbf{2. Proper Logging Implementation}
+
+Legacy code used \texttt{System.out.println()} throughout.
+
+Re-engineered code uses Morgan HTTP logger:
+\begin{lstlisting}[style=typescript]
+// app.ts
+import morgan from "morgan";
+app.use(morgan("dev")); // Logs all HTTP requests
+\end{lstlisting}
+
+\textbf{3. Error Handling Improvement}
+
+Legacy code had empty catch blocks and generic error messages.
+
+Re-engineered code implements centralized error handling:
+\begin{lstlisting}[style=typescript]
+// middlewares/errorHandler.ts
+export const errorHandler = (err: any, req: Request, res: Response, next: NextFunction) => {
+    const statusCode = err.statusCode || 500;
+    const message = err.message || "Internal server error";
+    res.status(statusCode).json({ success: false, error: { message } });
+};
+\end{lstlisting}
+
+\textbf{4. Input Validation}
+
+Legacy code had minimal validation.
+
+Re-engineered code uses express-validator:
+\begin{lstlisting}[style=typescript]
+// controllers/authController.ts
+import { body, validationResult } from "express-validator";
+
+export const login = [
+    body("username").notEmpty().withMessage("Username is required"),
+    body("password").isLength({ min: 1 }).withMessage("Password is required"),
+    async (req: Request, res: Response) => {
+        const errors = validationResult(req);
+        if (!errors.isEmpty()) {
+            return res.status(400).json({ success: false, errors: errors.array() });
+        }
+        // ... login logic
+    }
+];
+\end{lstlisting}
+
+\subsection{Data Restructuring}
+
+\subsubsection{Database Migration Strategy}
+
+The data restructuring involved migrating from text file storage to MongoDB with proper schema design.
+
+\textbf{Migration Script}
+
+A comprehensive migration script (\texttt{migrateLegacy.ts}) was developed to:
+\begin{enumerate}
+    \item Read legacy text files
+    \item Parse data according to legacy formats
+    \item Transform data to match new schema
+    \item Hash passwords using bcrypt
+    \item Insert data into MongoDB collections
+    \item Handle duplicates and data validation
+\end{enumerate}
+
+\textbf{Key Migration Transformations}
+
+\begin{longtable}{|p{4cm}|p{5cm}|p{5cm}|}
+\hline
+\textbf{Legacy Format} & \textbf{Transformation} & \textbf{New Schema} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Legacy Format} & \textbf{Transformation} & \textbf{New Schema} \\
+\hline
+\endhead
+\hline
+\texttt{employeeDatabase.txt}\newline \texttt{username position firstName lastName password} & Password hashed with bcrypt & \texttt{Employee} collection:\newline \texttt{\{username, name, position, passwordHash\}} \\
+\hline
+\texttt{itemDatabase.txt}\newline \texttt{itemID itemName price quantity} & Legacy itemID preserved & \texttt{Product} collection:\newline \texttt{\{legacyItemId, name, price, stockQuantity\}} \\
+\hline
+\texttt{userDatabase.txt}\newline \texttt{phone itemID,date,returned ...} & Customer extracted, rentals parsed & \texttt{Customer} collection:\newline \texttt{\{phone, name\}}\newline \texttt{Rental} collection:\newline \texttt{\{customerId, items, dueDate, returnedAt\}} \\
+\hline
+\texttt{couponNumber.txt}\newline One code per line & Active flag added & \texttt{Coupon} collection:\newline \texttt{\{code, discountRate, isActive\}} \\
+\hline
+\end{longtable}
+
+\subsubsection{Schema Design Improvements}
+
+\textbf{Employee Schema}
+
+Legacy: Plain text storage with no constraints.
+
+Re-engineered: Mongoose schema with validation:
+\begin{lstlisting}[style=typescript]
+const employeeSchema = new Schema<EmployeeDoc>({
+    username: { type: String, required: true, unique: true },
+    name: { type: String, required: true },
+    position: { type: String, enum: ["Admin", "Cashier"], required: true },
+    passwordHash: { type: String, required: true }
+}, { timestamps: true });
+
+employeeSchema.index({ username: 1 }, { unique: true });
+\end{lstlisting}
+
+\textbf{Product Schema}
+
+Re-engineered schema includes additional fields:
+\begin{lstlisting}[style=typescript]
+const productSchema = new Schema<ProductDoc>({
+    legacyItemId: { type: Number, unique: true },
+    name: { type: String, required: true },
+    price: { type: Number, required: true, min: 0 },
+    stockQuantity: { type: Number, required: true, min: 0 },
+    category: { type: String },
+    isRental: { type: Boolean, default: false }
+}, { timestamps: true });
+\end{lstlisting}
+
+\textbf{Sale Schema}
+
+New schema captures complete transaction information:
+\begin{lstlisting}[style=typescript]
+const saleSchema = new Schema<SaleDoc>({
+    subtotal: { type: Number, required: true },
+    taxRate: { type: Number, required: true },
+    totalWithTax: { type: Number, required: true },
+    couponCode: { type: String },
+    type: { type: String, enum: ["Sale", "ReturnUnsatisfactory"] },
+    cashierId: { type: Schema.Types.ObjectId, ref: "Employee", required: true },
+    items: [{
+        productId: { type: Schema.Types.ObjectId, ref: "Product" },
+        productNameSnapshot: String,
+        unitPrice: Number,
+        quantity: Number,
+        lineTotal: Number
+    }]
+}, { timestamps: true });
+\end{lstlisting}
+
+\subsubsection{Security Improvements}
+
+\textbf{Password Security}
+
+Legacy: Plain text passwords stored in files.
+
+Re-engineered: Bcrypt hashing with salt rounds:
+\begin{lstlisting}[style=typescript]
+// Migration script
+const passwordHash = await bcrypt.hash(passwordPlain, 10);
+
+// Authentication service
+const isMatch = await bcrypt.compare(password, employee.passwordHash);
+\end{lstlisting}
+
+\textbf{Authentication}
+
+Legacy: Simple username/password check returning status code.
+
+Re-engineered: JWT token-based authentication:
+\begin{lstlisting}[style=typescript]
+// authService.ts
+const token = jwt.sign(user, env.jwtSecret, { expiresIn: "8h" });
+return { token, user };
+
+// Middleware
+export const authenticate = (req: Request, res: Response, next: NextFunction) => {
+    const token = req.headers.authorization?.split(" ")[1];
+    if (!token) {
+        return res.status(401).json({ success: false, error: { message: "No token provided" } });
+    }
+    const decoded = jwt.verify(token, env.jwtSecret) as AuthUser;
+    req.user = decoded;
+    next();
+};
+\end{lstlisting}
+
+\subsubsection{Data Integrity Improvements}
+
+\textbf{Referential Integrity}
+
+MongoDB schema enforces relationships:
+\begin{itemize}
+    \item \texttt{Sale.cashierId} references \texttt{Employee.\_id}
+    \item \texttt{Sale.items[].productId} references \texttt{Product.\_id}
+    \item \texttt{Rental.customerId} references \texttt{Customer.\_id}
+    \item \texttt{Rental.items[].productId} references \texttt{Product.\_id}
+\end{itemize}
+
+\textbf{Transaction Support}
+
+MongoDB transactions ensure atomic operations:
+\begin{lstlisting}[style=typescript]
+// saleService.ts - Example of transaction usage
+const session = await mongoose.startSession();
+session.startTransaction();
+try {
+    // Create sale
+    const sale = await saleRepository.create(saleData, { session });
+    // Update inventory
+    for (const item of saleData.items) {
+        await productRepository.updateStock(item.productId, -item.quantity, { session });
+    }
+    await session.commitTransaction();
+} catch (error) {
+    await session.abortTransaction();
+    throw error;
+} finally {
+    session.endSession();
+}
+\end{lstlisting}
+
+\subsection{Frontend Restructuring}
+
+\subsubsection{Component Architecture}
+
+The frontend was restructured from Swing-based desktop UI to React component-based architecture:
+
+\begin{itemize}
+    \item \textbf{Pages}: \texttt{LoginPage.tsx}, \texttt{DashboardPage.tsx}, \texttt{SalesPage.tsx}, \texttt{RentalsPage.tsx}, \texttt{AdminPage.tsx}
+    \item \textbf{Components}: Reusable UI components in \texttt{components/ui/}
+    \item \textbf{Context}: \texttt{AuthContext.tsx} for global authentication state
+    \item \textbf{API Layer}: \texttt{lib/api.ts} for HTTP requests
+\end{itemize}
+
+\subsubsection{State Management}
+
+Legacy: Direct coupling between UI and business logic.
+
+Re-engineered: Context API for global state, local state for component-specific data:
+\begin{lstlisting}[style=typescript]
+// AuthContext.tsx
+export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
+    const [user, setUser] = useState<AuthUser | null>(null);
+    const [token, setToken] = useState<string | null>(localStorage.getItem("token"));
+    
+    const login = async (username: string, password: string) => {
+        const response = await api.post("/auth/login", { username, password });
+        setToken(response.data.token);
+        setUser(response.data.user);
+        localStorage.setItem("token", response.data.token);
+    };
+    
+    return <AuthContext.Provider value={{ user, token, login, logout }}>{children}</AuthContext.Provider>;
+};
+\end{lstlisting}
+
+\subsection{Restructuring Metrics}
+
+\begin{longtable}{|p{5cm}|p{4cm}|p{4cm}|}
+\hline
+\textbf{Metric} & \textbf{Legacy System} & \textbf{Re-engineered System} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Metric} & \textbf{Legacy System} & \textbf{Re-engineered System} \\
+\hline
+\endhead
+\hline
+Total Classes/Files & 20 Java classes & 30+ TypeScript modules \\
+\hline
+Architecture Layers & 3 (tightly coupled) & 5 (loosely coupled) \\
+\hline
+Database Files & 9 text files & 7 MongoDB collections \\
+\hline
+Authentication & Plain text & JWT + bcrypt \\
+\hline
+Error Handling & Scattered try-catch & Centralized middleware \\
+\hline
+Input Validation & Minimal & Comprehensive (express-validator) \\
+\hline
+Logging & System.out.println & Morgan HTTP logger \\
+\hline
+Code Duplication & High & Low (DRY principle) \\
+\hline
+Test Coverage & None & Ready for unit tests \\
+\hline
+API Documentation & None & RESTful endpoints \\
+\hline
+\end{longtable}
+
+\section{Summary}
+
+The re-engineering process successfully transformed the legacy desktop POS system into a modern web-based application. The three-phase approach (Inventory Analysis, Reverse Engineering, and Code/Data Restructuring) ensured a systematic and thorough transformation that:
+
+\begin{itemize}
+    \item Preserved all business logic and functional requirements
+    \item Addressed all identified code smells and technical debt
+    \item Implemented modern security practices
+    \item Established proper data integrity mechanisms
+    \item Created a maintainable, scalable architecture
+    \item Enabled multi-user access with proper concurrency control
+\end{itemize}
+
+The re-engineered system demonstrates significant improvements in code quality, security, maintainability, and scalability while maintaining full functional compatibility with the legacy system.
+
+\end{document}
+

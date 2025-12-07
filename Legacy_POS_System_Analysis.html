@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Legacy Point of Sale System - Inventory Analysis and System Overview Report</title>
+    <style>
+        @page {
+            size: A4;
+            margin: 1in;
+        }
+        body {
+            font-family: 'Calibri', 'Arial', sans-serif;
+            font-size: 11pt;
+            line-height: 1.6;
+            margin: 0;
+            padding: 0;
+        }
+        .title-page {
+            text-align: center;
+            page-break-after: always;
+            padding-top: 3in;
+        }
+        .title-page h1 {
+            font-size: 28pt;
+            font-weight: bold;
+            margin-bottom: 0.5cm;
+        }
+        .title-page h2 {
+            font-size: 18pt;
+            font-weight: normal;
+            margin-bottom: 1cm;
+        }
+        .title-page .author {
+            margin-top: 2cm;
+            font-size: 12pt;
+        }
+        .title-page .date {
+            margin-top: 1cm;
+            font-size: 11pt;
+        }
+        h1 {
+            font-size: 18pt;
+            font-weight: bold;
+            margin-top: 24pt;
+            margin-bottom: 12pt;
+            border-bottom: 2px solid #000;
+            padding-bottom: 6pt;
+        }
+        h2 {
+            font-size: 14pt;
+            font-weight: bold;
+            margin-top: 18pt;
+            margin-bottom: 9pt;
+        }
+        h3 {
+            font-size: 12pt;
+            font-weight: bold;
+            margin-top: 12pt;
+            margin-bottom: 6pt;
+        }
+        h4 {
+            font-size: 11pt;
+            font-weight: bold;
+            margin-top: 9pt;
+            margin-bottom: 6pt;
+        }
+        p {
+            margin: 6pt 0;
+            text-align: justify;
+        }
+        ul, ol {
+            margin: 6pt 0;
+            padding-left: 30pt;
+        }
+        li {
+            margin: 3pt 0;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 12pt 0;
+            page-break-inside: avoid;
+        }
+        th, td {
+            border: 1px solid #000;
+            padding: 6pt;
+            text-align: left;
+        }
+        th {
+            background-color: #E0E0E0;
+            font-weight: bold;
+        }
+        code {
+            font-family: 'Courier New', monospace;
+            font-size: 10pt;
+            background-color: #F5F5F5;
+            padding: 2pt 4pt;
+        }
+        .toc {
+            page-break-after: always;
+        }
+        .toc h1 {
+            border: none;
+            margin-bottom: 18pt;
+        }
+        .toc ul {
+            list-style: none;
+            padding-left: 0;
+        }
+        .toc li {
+            margin: 6pt 0;
+        }
+        .toc a {
+            text-decoration: none;
+            color: #000;
+        }
+        strong {
+            font-weight: bold;
+        }
+        .page-break {
+            page-break-before: always;
+        }
+    </style>
+</head>
+<body>
+
+<div class="title-page">
+    <h1>Legacy Point of Sale System</h1>
+    <h2>Inventory Analysis and System Overview Report</h2>
+    <div class="author">
+        <p><strong>System Re-engineering Analysis</strong></p>
+        <p style="font-size: 10pt;">Prepared for Modern Web-Based System Migration</p>
+    </div>
+    <div class="date">
+        <p id="date"></p>
+    </div>
+</div>
+
+<div class="toc">
+    <h1>Table of Contents</h1>
+    <ul>
+        <li><a href="#executive">1. Executive Summary</a></li>
+        <li><a href="#overview">2. System Overview</a></li>
+        <li><a href="#modules">3. Module Inventory</a></li>
+        <li><a href="#database">4. Database Structure</a></li>
+        <li><a href="#patterns">5. Design Patterns</a></li>
+        <li><a href="#ui">6. User Interface Components</a></li>
+        <li><a href="#business">7. Business Logic Details</a></li>
+        <li><a href="#tech">8. Technology Stack</a></li>
+        <li><a href="#limitations">9. System Limitations and Technical Debt</a></li>
+        <li><a href="#dependencies">10. Module Dependencies</a></li>
+        <li><a href="#recommendations">11. Recommendations for Modern Web-Based System</a></li>
+        <li><a href="#migration">12. Module Migration Strategy</a></li>
+        <li><a href="#conclusion">13. Conclusion</a></li>
+        <li><a href="#appendix">14. Appendix: Class Summary Table</a></li>
+    </ul>
+</div>
+
+<h1 id="executive">1. Executive Summary</h1>
+
+<p>This document provides a comprehensive inventory analysis of the legacy Point of Sale (POS) system developed by SG Technologies. The system was originally built as a Java-based desktop application for the CSE216 Software Engineering course (Alpha Release, December 2015). This analysis is conducted to support the re-engineering effort to transform the legacy system into a modern web-based application.</p>
+
+<h2>Key Findings</h2>
+<ul>
+    <li><strong>Technology Stack</strong>: Java Swing-based desktop application with file-based data persistence</li>
+    <li><strong>Architecture</strong>: Object-oriented design with Abstract Factory and Singleton design patterns</li>
+    <li><strong>Core Modules</strong>: 8 main functional modules identified</li>
+    <li><strong>User Interfaces</strong>: 8 Swing-based GUI interfaces for different system functions</li>
+    <li><strong>Data Storage</strong>: Text file-based database system with 7 primary data files</li>
+    <li><strong>Transaction Types</strong>: Sale, Rental, and Return processing capabilities</li>
+</ul>
+
+<h1 id="overview">2. System Overview</h1>
+
+<h2>System Purpose</h2>
+<p>The SG Technologies POS System is a comprehensive retail management solution designed to handle:</p>
+<ul>
+    <li>Point of Sale transactions (sales)</li>
+    <li>Rental item management</li>
+    <li>Return processing with late fee calculations</li>
+    <li>Employee management and authentication</li>
+    <li>Inventory management</li>
+    <li>Customer database management</li>
+    <li>Transaction logging and invoice generation</li>
+</ul>
+
+<h2>System Architecture</h2>
+<p>The system follows a layered architecture pattern:</p>
+<ol>
+    <li><strong>Presentation Layer</strong>: Java Swing GUI interfaces</li>
+    <li><strong>Business Logic Layer</strong>: Core Java classes implementing business rules</li>
+    <li><strong>Data Access Layer</strong>: File I/O operations for text-based database files</li>
+</ol>
+
+<h2>Entry Point</h2>
+<p>The system entry point is the <code>Register</code> class, which initializes the <code>Login_Interface</code> for user authentication.</p>
+
+<h1 id="modules">3. Module Inventory</h1>
+
+<h2>Core System Modules</h2>
+
+<h3>1. Authentication and Authorization Module</h3>
+<p><strong>Primary Classes:</strong></p>
+<ul>
+    <li><code>POSSystem.java</code> - Main system controller and authentication handler</li>
+    <li><code>Login_Interface.java</code> - User login GUI</li>
+</ul>
+
+<p><strong>Functionality:</strong></p>
+<ul>
+    <li>Employee authentication via username and password</li>
+    <li>Role-based access control (Cashier vs Admin)</li>
+    <li>Session management and logging</li>
+    <li>Temporary transaction recovery</li>
+</ul>
+
+<p><strong>Key Methods:</strong></p>
+<ul>
+    <li><code>logIn(String userAuth, String passAuth)</code> - Returns status code (0: invalid, 1: cashier, 2: admin)</li>
+    <li><code>logOut(String pos)</code> - Logs user logout with timestamp</li>
+    <li><code>continueFromTemp(long phone)</code> - Recovers interrupted transactions</li>
+</ul>
+
+<h3>2. Employee Management Module</h3>
+<p><strong>Primary Classes:</strong></p>
+<ul>
+    <li><code>Employee.java</code> - Employee data model</li>
+    <li><code>EmployeeManagement.java</code> - Employee CRUD operations</li>
+    <li><code>Admin_Interface.java</code> - Admin dashboard GUI</li>
+    <li><code>AddEmployee_Interface.java</code> - Add employee GUI</li>
+    <li><code>UpdateEmployee_Interface.java</code> - Update employee GUI</li>
+</ul>
+
+<p><strong>Functionality:</strong></p>
+<ul>
+    <li>Add new employees (Cashier or Admin roles)</li>
+    <li>Update employee information (password, position, name)</li>
+    <li>Delete employees from the system</li>
+    <li>List all employees</li>
+</ul>
+
+<p><strong>Key Methods:</strong></p>
+<ul>
+    <li><code>add(String name, String password, boolean employee)</code> - Creates new employee</li>
+    <li><code>update(String username, String password, String position, String name)</code> - Updates employee</li>
+    <li><code>delete(String username)</code> - Removes employee</li>
+    <li><code>getEmployeeList()</code> - Retrieves all employees</li>
+</ul>
+
+<h3>3. Point of Sale Transaction Module</h3>
+<p><strong>Primary Classes:</strong></p>
+<ul>
+    <li><code>PointOfSale.java</code> - Abstract base class for POS operations</li>
+    <li><code>POS.java</code> - Sale transaction handler</li>
+    <li><code>POR.java</code> - Rental transaction handler</li>
+    <li><code>POH.java</code> - Return transaction handler</li>
+    <li><code>Transaction_Interface.java</code> - Transaction GUI</li>
+    <li><code>EnterItem_Interface.java</code> - Item entry GUI</li>
+    <li><code>Payment_Interface.java</code> - Payment processing GUI</li>
+    <li><code>Cashier_Interface.java</code> - Cashier dashboard GUI</li>
+</ul>
+
+<p><strong>Functionality:</strong></p>
+<ul>
+    <li>Process sales transactions with tax calculation</li>
+    <li>Handle rental transactions with customer tracking</li>
+    <li>Process returns with late fee calculations</li>
+    <li>Apply coupon discounts (10% discount)</li>
+    <li>Credit card validation</li>
+    <li>Transaction cart management (add/remove items)</li>
+    <li>Temporary transaction storage for recovery</li>
+</ul>
+
+<p><strong>Key Methods:</strong></p>
+<ul>
+    <li><code>enterItem(int itemID, int amount)</code> - Adds item to transaction</li>
+    <li><code>removeItems(int itemID)</code> - Removes item from transaction</li>
+    <li><code>updateTotal()</code> - Calculates running total</li>
+    <li><code>coupon(String couponNo)</code> - Applies coupon discount</li>
+    <li><code>endPOS(String textFile)</code> - Finalizes transaction</li>
+    <li><code>creditCard(String card)</code> - Validates credit card number</li>
+</ul>
+
+<p><strong>Design Pattern:</strong> Abstract Factory Pattern - <code>PointOfSale</code> serves as abstract factory with concrete implementations: <code>POS</code>, <code>POR</code>, and <code>POH</code>.</p>
+
+<h3>4. Inventory Management Module</h3>
+<p><strong>Primary Classes:</strong></p>
+<ul>
+    <li><code>Inventory.java</code> - Inventory singleton manager</li>
+    <li><code>Item.java</code> - Item data model</li>
+</ul>
+
+<p><strong>Functionality:</strong></p>
+<ul>
+    <li>Access inventory database</li>
+    <li>Update inventory quantities (decrease for sales/rentals, increase for returns)</li>
+    <li>Maintain item information (ID, name, price, quantity)</li>
+</ul>
+
+<p><strong>Key Methods:</strong></p>
+<ul>
+    <li><code>accessInventory(String databaseFile, List&lt;Item&gt; databaseItem)</code> - Loads inventory from file</li>
+    <li><code>updateInventory(String databaseFile, List&lt;Item&gt; transactionItem, List&lt;Item&gt; databaseItem, boolean takeFromInventory)</code> - Updates inventory quantities</li>
+</ul>
+
+<p><strong>Design Pattern:</strong> Singleton Pattern - Ensures only one inventory instance exists system-wide.</p>
+
+<h3>5. Customer Management Module</h3>
+<p><strong>Primary Classes:</strong></p>
+<ul>
+    <li><code>Management.java</code> - Customer and rental management</li>
+    <li><code>ReturnItem.java</code> - Return item data model</li>
+</ul>
+
+<p><strong>Functionality:</strong></p>
+<ul>
+    <li>Check if customer exists in database (by phone number)</li>
+    <li>Create new customer accounts</li>
+    <li>Track rental history and return dates</li>
+    <li>Calculate days overdue for late returns</li>
+    <li>Update rental status upon return</li>
+    <li>Retrieve outstanding returns for a customer</li>
+</ul>
+
+<p><strong>Key Methods:</strong></p>
+<ul>
+    <li><code>checkUser(Long phone)</code> - Verifies customer existence</li>
+    <li><code>createUser(Long phone)</code> - Creates new customer record</li>
+    <li><code>getLatestReturnDate(Long phone)</code> - Gets outstanding returns with days overdue</li>
+    <li><code>addRental(long phone, List&lt;Item&gt; rentalList)</code> - Records rental transaction</li>
+    <li><code>updateRentalStatus(long phone, List&lt;ReturnItem&gt; returnedList)</code> - Marks items as returned</li>
+</ul>
+
+<h3>6. Data Model Classes</h3>
+<p><strong>Primary Classes:</strong></p>
+<ul>
+    <li><code>Item.java</code> - Represents inventory items</li>
+    <li><code>Employee.java</code> - Represents system employees</li>
+    <li><code>ReturnItem.java</code> - Represents returned items with late fee information</li>
+</ul>
+
+<p><strong>Item Attributes:</strong></p>
+<ul>
+    <li><code>itemID</code> - Unique item identifier</li>
+    <li><code>itemName</code> - Item name/description</li>
+    <li><code>price</code> - Item price</li>
+    <li><code>amount</code> - Quantity in stock</li>
+</ul>
+
+<p><strong>Employee Attributes:</strong></p>
+<ul>
+    <li><code>username</code> - Login username</li>
+    <li><code>name</code> - Employee full name</li>
+    <li><code>position</code> - Role (Cashier or Admin)</li>
+    <li><code>password</code> - Login password</li>
+</ul>
+
+<p><strong>ReturnItem Attributes:</strong></p>
+<ul>
+    <li><code>itemID</code> - Item identifier</li>
+    <li><code>daysSinceReturn</code> - Days overdue</li>
+</ul>
+
+<h1 id="database">4. Database Structure</h1>
+
+<p>The system uses a text file-based database architecture. All database files are located in the <code>Database/</code> directory.</p>
+
+<h2>Database Files</h2>
+
+<table>
+    <thead>
+        <tr>
+            <th style="width: 30%;">File Name</th>
+            <th style="width: 70%;">Purpose and Format</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td><code>employeeDatabase.txt</code></td>
+            <td>Stores employee information. Format: <code>username position firstName lastName password</code> (space-separated)</td>
+        </tr>
+        <tr>
+            <td><code>itemDatabase.txt</code></td>
+            <td>Stores inventory items. Format: <code>itemID itemName price quantity</code> (space-separated)</td>
+        </tr>
+        <tr>
+            <td><code>userDatabase.txt</code></td>
+            <td>Stores customer information and rental history. Format: <code>phoneNumber itemID1,returnDate1,returned1 itemID2,returnDate2,returned2 ...</code></td>
+        </tr>
+        <tr>
+            <td><code>rentalDatabase.txt</code></td>
+            <td>Rental-specific inventory database (separate from sale inventory)</td>
+        </tr>
+        <tr>
+            <td><code>couponNumber.txt</code></td>
+            <td>Stores valid coupon codes (one per line)</td>
+        </tr>
+        <tr>
+            <td><code>employeeLogfile.txt</code></td>
+            <td>Logs employee login/logout activities with timestamps</td>
+        </tr>
+        <tr>
+            <td><code>saleInvoiceRecord.txt</code></td>
+            <td>Records completed sale transactions with timestamps and item details</td>
+        </tr>
+        <tr>
+            <td><code>returnSale.txt</code></td>
+            <td>Records return transactions</td>
+        </tr>
+        <tr>
+            <td><code>temp.txt</code></td>
+            <td>Temporary file for storing incomplete transactions (allows recovery after system interruption)</td>
+        </tr>
+    </tbody>
+</table>
+
+<h2>Data Persistence Strategy</h2>
+<ul>
+    <li><strong>Storage Format</strong>: Plain text files with space-separated or comma-separated values</li>
+    <li><strong>Update Mechanism</strong>: Read entire file into memory, modify data structures, rewrite entire file</li>
+    <li><strong>Concurrency</strong>: No locking mechanism - potential for data corruption in multi-user scenarios</li>
+    <li><strong>Backup</strong>: No automated backup system</li>
+    <li><strong>Recovery</strong>: Temporary transaction files allow recovery of interrupted transactions</li>
+</ul>
+
+<h1 id="patterns">5. Design Patterns</h1>
+
+<h2>Singleton Pattern</h2>
+<p><strong>Implementation:</strong> <code>Inventory.java</code></p>
+<ul>
+    <li>Ensures only one instance of the Inventory class exists</li>
+    <li>Provides global access point to inventory operations</li>
+    <li>Thread-safe implementation using synchronized method</li>
+</ul>
+
+<h2>Abstract Factory Pattern</h2>
+<p><strong>Implementation:</strong> <code>PointOfSale.java</code> (abstract class) with concrete factories:</p>
+<ul>
+    <li><code>POS</code> - Factory for sale transactions</li>
+    <li><code>POR</code> - Factory for rental transactions</li>
+    <li><code>POH</code> - Factory for return transactions</li>
+</ul>
+<p>All three classes share common transaction processing logic while implementing transaction-specific behaviors.</p>
+
+<h1 id="ui">6. User Interface Components</h1>
+
+<p>The system includes 8 Swing-based GUI interfaces:</p>
+
+<ol>
+    <li><strong>Login_Interface</strong> - User authentication screen</li>
+    <li><strong>Cashier_Interface</strong> - Main cashier dashboard (Sale, Rental, Return options)</li>
+    <li><strong>Admin_Interface</strong> - Admin dashboard (Employee Management)</li>
+    <li><strong>Transaction_Interface</strong> - Transaction processing screen</li>
+    <li><strong>EnterItem_Interface</strong> - Item entry interface</li>
+    <li><strong>Payment_Interface</strong> - Payment processing screen</li>
+    <li><strong>AddEmployee_Interface</strong> - Add new employee form</li>
+    <li><strong>UpdateEmployee_Interface</strong> - Update employee information form</li>
+</ol>
+
+<h1 id="business">7. Business Logic Details</h1>
+
+<h2>Tax Calculation</h2>
+<ul>
+    <li>Default tax rate: 6% (1.06 multiplier)</li>
+    <li>Applied to final transaction total before payment</li>
+    <li>Tax calculation is hardcoded (no state-based variation in current implementation)</li>
+</ul>
+
+<h2>Coupon System</h2>
+<ul>
+    <li>Discount rate: 10% (0.90 multiplier)</li>
+    <li>Valid coupon codes stored in <code>couponNumber.txt</code></li>
+    <li>Applied to total price before tax calculation</li>
+</ul>
+
+<h2>Late Fee Calculation</h2>
+<ul>
+    <li>Formula: <code>itemPrice × 0.1 × daysOverdue</code></li>
+    <li>Applied per item for overdue rentals</li>
+    <li>Calculated during return processing</li>
+</ul>
+
+<h2>Credit Card Validation</h2>
+<ul>
+    <li>Validates 16-digit numeric card numbers</li>
+    <li>No external payment gateway integration</li>
+    <li>Basic format validation only</li>
+</ul>
+
+<h1 id="tech">8. Technology Stack</h1>
+
+<h2>Programming Language</h2>
+<ul>
+    <li><strong>Language</strong>: Java</li>
+    <li><strong>Version</strong>: Java SE (version not explicitly specified, but uses standard libraries)</li>
+</ul>
+
+<h2>User Interface Framework</h2>
+<ul>
+    <li><strong>Framework</strong>: Java Swing (javax.swing)</li>
+    <li><strong>Components</strong>: JFrame, JButton, JTextField, JPasswordField, JLabel, JOptionPane</li>
+</ul>
+
+<h2>Data Storage</h2>
+<ul>
+    <li><strong>Type</strong>: File-based storage</li>
+    <li><strong>Format</strong>: Plain text files</li>
+    <li><strong>I/O</strong>: Java FileReader, FileWriter, BufferedReader, BufferedWriter</li>
+</ul>
+
+<h2>Build System</h2>
+<ul>
+    <li><strong>Build Tool</strong>: Apache Ant (build.xml)</li>
+    <li><strong>IDE</strong>: NetBeans (nbproject directory structure)</li>
+    <li><strong>Packaging</strong>: JAR file (SGTechnologies.jar)</li>
+</ul>
+
+<h1 id="limitations">9. System Limitations and Technical Debt</h1>
+
+<h2>Identified Limitations</h2>
+<ol>
+    <li><strong>No Database Management System</strong>: File-based storage lacks ACID properties</li>
+    <li><strong>No Concurrency Control</strong>: Multiple users can cause data corruption</li>
+    <li><strong>No Data Validation</strong>: Limited input validation and error handling</li>
+    <li><strong>No Security</strong>: Passwords stored in plain text</li>
+    <li><strong>No Network Capability</strong>: Desktop-only application</li>
+    <li><strong>No Reporting</strong>: Limited reporting and analytics capabilities</li>
+    <li><strong>No Backup System</strong>: No automated backup or recovery mechanisms</li>
+    <li><strong>Platform Dependency</strong>: Java Swing may have cross-platform rendering issues</li>
+    <li><strong>No API Layer</strong>: Business logic tightly coupled with UI</li>
+    <li><strong>No Testing Framework</strong>: Limited unit testing infrastructure</li>
+</ol>
+
+<h2>Code Quality Issues</h2>
+<ul>
+    <li>Commented-out code for Windows path handling</li>
+    <li>Inconsistent error handling</li>
+    <li>Hardcoded file paths</li>
+    <li>Limited exception handling</li>
+    <li>No logging framework (uses System.out.println)</li>
+</ul>
+
+<h1 id="dependencies">10. Module Dependencies</h1>
+
+<h2>Dependency Graph</h2>
+<ul>
+    <li><code>Register</code> → <code>Login_Interface</code> → <code>POSSystem</code></li>
+    <li><code>POSSystem</code> → <code>Employee</code>, <code>POS</code>, <code>POR</code>, <code>POH</code></li>
+    <li><code>PointOfSale</code> → <code>Inventory</code>, <code>Item</code></li>
+    <li><code>POS/POR/POH</code> → <code>PointOfSale</code>, <code>Management</code></li>
+    <li><code>Management</code> → <code>ReturnItem</code></li>
+    <li><code>EmployeeManagement</code> → <code>Employee</code></li>
+    <li>All Interfaces → Corresponding business logic classes</li>
+</ul>
+
+<h1 id="recommendations">11. Recommendations for Modern Web-Based System</h1>
+
+<h2>Architecture Recommendations</h2>
+<ol>
+    <li><strong>Adopt MVC/MVP Pattern</strong>: Separate concerns between Model, View, and Controller</li>
+    <li><strong>Implement RESTful API</strong>: Create API layer for business logic</li>
+    <li><strong>Use Modern Framework</strong>: Consider Spring Boot or similar for backend</li>
+    <li><strong>Frontend Framework</strong>: React, Vue.js, or Angular for modern UI</li>
+    <li><strong>Database Migration</strong>: Migrate to PostgreSQL or MySQL with proper schema design</li>
+</ol>
+
+<h2>Technology Stack Recommendations</h2>
+<ul>
+    <li><strong>Backend</strong>: Spring Boot (Java) or Node.js/Express</li>
+    <li><strong>Frontend</strong>: React.js or Vue.js</li>
+    <li><strong>Database</strong>: PostgreSQL or MySQL</li>
+    <li><strong>Authentication</strong>: JWT tokens with bcrypt password hashing</li>
+    <li><strong>API</strong>: RESTful API with OpenAPI documentation</li>
+    <li><strong>Testing</strong>: JUnit, Jest, or similar testing frameworks</li>
+    <li><strong>Version Control</strong>: Git with proper branching strategy</li>
+</ul>
+
+<h2>Feature Enhancements</h2>
+<ul>
+    <li>Real-time inventory updates</li>
+    <li>Advanced reporting and analytics dashboard</li>
+    <li>Multi-store support</li>
+    <li>Barcode scanning integration</li>
+    <li>Receipt printing capabilities</li>
+    <li>Email/SMS notifications</li>
+    <li>Customer loyalty program</li>
+    <li>Advanced search and filtering</li>
+    <li>Audit trail and compliance logging</li>
+    <li>Mobile-responsive design</li>
+</ul>
+
+<h1 id="migration">12. Module Migration Strategy</h1>
+
+<h2>Phase 1: Core Infrastructure</h2>
+<ul>
+    <li>Set up database schema</li>
+    <li>Implement authentication service</li>
+    <li>Create API framework</li>
+    <li>Set up development environment</li>
+</ul>
+
+<h2>Phase 2: Data Migration</h2>
+<ul>
+    <li>Develop data migration scripts</li>
+    <li>Migrate employee data</li>
+    <li>Migrate inventory data</li>
+    <li>Migrate customer and rental data</li>
+    <li>Validate data integrity</li>
+</ul>
+
+<h2>Phase 3: Core Modules</h2>
+<ul>
+    <li>Inventory Management API</li>
+    <li>Employee Management API</li>
+    <li>Customer Management API</li>
+    <li>Transaction Processing API</li>
+</ul>
+
+<h2>Phase 4: User Interface</h2>
+<ul>
+    <li>Login/Authentication UI</li>
+    <li>Admin Dashboard</li>
+    <li>Cashier Dashboard</li>
+    <li>Transaction Processing UI</li>
+    <li>Employee Management UI</li>
+</ul>
+
+<h2>Phase 5: Advanced Features</h2>
+<ul>
+    <li>Reporting and Analytics</li>
+    <li>Real-time notifications</li>
+    <li>Mobile optimization</li>
+    <li>Integration with external systems</li>
+</ul>
+
+<h1 id="conclusion">13. Conclusion</h1>
+
+<p>The legacy POS system demonstrates a functional but dated architecture that requires significant modernization for web deployment. The system's modular design provides a solid foundation for re-engineering, but the file-based data persistence and desktop-only interface must be replaced with modern web technologies.</p>
+
+<p>Key priorities for the migration include:</p>
+<ol>
+    <li>Implementing proper database management</li>
+    <li>Creating a secure authentication system</li>
+    <li>Developing a RESTful API architecture</li>
+    <li>Building a responsive web interface</li>
+    <li>Implementing comprehensive testing</li>
+    <li>Ensuring data migration integrity</li>
+</ol>
+
+<p>This analysis provides the foundation for creating a detailed migration plan and technical specification for the modern web-based POS system.</p>
+
+<h1 id="appendix">14. Appendix: Class Summary Table</h1>
+
+<table>
+    <thead>
+        <tr>
+            <th style="width: 35%;">Class Name</th>
+            <th style="width: 65%;">Purpose</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td><code>Register</code></td>
+            <td>Application entry point, initializes login interface</td>
+        </tr>
+        <tr>
+            <td><code>POSSystem</code></td>
+            <td>Main system controller, handles authentication and session management</td>
+        </tr>
+        <tr>
+            <td><code>Login_Interface</code></td>
+            <td>User login GUI interface</td>
+        </tr>
+        <tr>
+            <td><code>Employee</code></td>
+            <td>Employee data model</td>
+        </tr>
+        <tr>
+            <td><code>EmployeeManagement</code></td>
+            <td>Employee CRUD operations</td>
+        </tr>
+        <tr>
+            <td><code>Admin_Interface</code></td>
+            <td>Admin dashboard GUI</td>
+        </tr>
+        <tr>
+            <td><code>AddEmployee_Interface</code></td>
+            <td>Add employee form GUI</td>
+        </tr>
+        <tr>
+            <td><code>UpdateEmployee_Interface</code></td>
+            <td>Update employee form GUI</td>
+        </tr>
+        <tr>
+            <td><code>PointOfSale</code></td>
+            <td>Abstract base class for POS operations</td>
+        </tr>
+        <tr>
+            <td><code>POS</code></td>
+            <td>Sale transaction handler</td>
+        </tr>
+        <tr>
+            <td><code>POR</code></td>
+            <td>Rental transaction handler</td>
+        </tr>
+        <tr>
+            <td><code>POH</code></td>
+            <td>Return transaction handler</td>
+        </tr>
+        <tr>
+            <td><code>Transaction_Interface</code></td>
+            <td>Transaction processing GUI</td>
+        </tr>
+        <tr>
+            <td><code>EnterItem_Interface</code></td>
+            <td>Item entry GUI</td>
+        </tr>
+        <tr>
+            <td><code>Payment_Interface</code></td>
+            <td>Payment processing GUI</td>
+        </tr>
+        <tr>
+            <td><code>Cashier_Interface</code></td>
+            <td>Cashier dashboard GUI</td>
+        </tr>
+        <tr>
+            <td><code>Inventory</code></td>
+            <td>Inventory management singleton</td>
+        </tr>
+        <tr>
+            <td><code>Item</code></td>
+            <td>Item data model</td>
+        </tr>
+        <tr>
+            <td><code>Management</code></td>
+            <td>Customer and rental management</td>
+        </tr>
+        <tr>
+            <td><code>ReturnItem</code></td>
+            <td>Return item data model with late fee information</td>
+        </tr>
+    </tbody>
+</table>
+
+<script>
+    document.getElementById('date').textContent = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+</script>
+
+</body>
+</html>
+

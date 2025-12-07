@@ -1,0 +1,363 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{geometry}
+\usepackage{tikz}
+\usepackage{pgf-umlcd}
+\usepackage{adjustbox}
+
+\geometry{margin=1in, landscape}
+
+\title{Legacy POS System - Class Diagram}
+
+
+\begin{document}
+
+\maketitle
+\thispagestyle{empty}
+
+\begin{center}
+\adjustbox{width=\textwidth,center}{
+\begin{tikzpicture}
+% Define styles
+\tikzstyle{class}=[rectangle, draw=black, fill=blue!5, text width=3.5cm, text centered, minimum height=1cm, font=\small]
+\tikzstyle{abstract}=[rectangle, draw=black, fill=red!5, text width=3.5cm, text centered, minimum height=1cm, font=\small, dashed]
+\tikzstyle{interface}=[rectangle, draw=black, fill=green!5, text width=3.5cm, text centered, minimum height=1cm, font=\small, rounded corners]
+\tikzstyle{inheritance}=[->, >=open triangle 90, thick]
+\tikzstyle{association}=[->, >=stealth, thick]
+\tikzstyle{composition}=[->, >=diamond, thick]
+\tikzstyle{dependency}=[->, >=open triangle 45, dashed, thick]
+
+% Entry Point
+\node [class] (Register) at (0,0) {
+    \textbf{Register}\\
+    \rule{3.3cm}{0.5pt}\\
+    + main(String[]): void
+};
+
+% Authentication Layer
+\node [interface] (ActionListener) at (4,0) {
+    \textbf{ActionListener}\\
+    \rule{3.3cm}{0.5pt}\\
+    + actionPerformed(ActionEvent): void
+};
+
+\node [class] (LoginInterface) at (8,0) {
+    \textbf{Login\_Interface}\\
+    \rule{3.3cm}{0.5pt}\\
+    - username: JTextField\\
+    - password: JPasswordField\\
+    - System: POSSystem\\
+    \rule{3.3cm}{0.5pt}\\
+    + Login\_Interface()
+};
+
+\node [class] (POSSystem) at (12,0) {
+    \textbf{POSSystem}\\
+    \rule{3.3cm}{0.5pt}\\
+    - employees: List<Employee>\\
+    - username: String\\
+    - password: String\\
+    - name: String\\
+    - index: int\\
+    \rule{3.3cm}{0.5pt}\\
+    + logIn(String, String): int\\
+    + logOut(String): void\\
+    + checkTemp(): boolean\\
+    + continueFromTemp(long): String
+};
+
+% Employee Management
+\node [class] (Employee) at (0,-3) {
+    \textbf{Employee}\\
+    \rule{3.3cm}{0.5pt}\\
+    - username: String\\
+    - name: String\\
+    - position: String\\
+    - password: String\\
+    \rule{3.3cm}{0.5pt}\\
+    + getUsername(): String\\
+    + getName(): String\\
+    + getPosition(): String\\
+    + getPassword(): String\\
+    + setName(String): void\\
+    + setPosition(String): void\\
+    + setPassword(String): void
+};
+
+\node [class] (EmployeeManagement) at (4,-3) {
+    \textbf{EmployeeManagement}\\
+    \rule{3.3cm}{0.5pt}\\
+    - employees: List<Employee>\\
+    - employeeDatabase: String\\
+    \rule{3.3cm}{0.5pt}\\
+    + add(String, String, boolean): void\\
+    + delete(String): boolean\\
+    + update(String, String, String, String): int\\
+    + getEmployeeList(): List<Employee>
+};
+
+\node [class] (AdminInterface) at (8,-3) {
+    \textbf{Admin\_Interface}\\
+    \rule{3.3cm}{0.5pt}\\
+    - employeeManagement: EmployeeManagement\\
+    \rule{3.3cm}{0.5pt}\\
+    + Admin\_Interface(POSSystem)
+};
+
+\node [class] (AddEmployeeInterface) at (12,-3) {
+    \textbf{AddEmployee\_Interface}\\
+    \rule{3.3cm}{0.5pt}\\
+    - employeeManagement: EmployeeManagement\\
+    \rule{3.3cm}{0.5pt}\\
+    + AddEmployee\_Interface()
+};
+
+\node [class] (UpdateEmployeeInterface) at (16,-3) {
+    \textbf{UpdateEmployee\_Interface}\\
+    \rule{3.3cm}{0.5pt}\\
+    - employeeManagement: EmployeeManagement\\
+    \rule{3.3cm}{0.5pt}\\
+    + UpdateEmployee\_Interface()
+};
+
+% Point of Sale Layer
+\node [abstract] (PointOfSale) at (4,-6) {
+    \textbf{<<abstract>>}\\
+    \textbf{PointOfSale}\\
+    \rule{3.3cm}{0.5pt}\\
+    \# totalPrice: double\\
+    \# discount: float\\
+    \# tax: double\\
+    \# inventory: Inventory\\
+    \# databaseItem: List<Item>\\
+    \# transactionItem: List<Item>\\
+    \rule{3.3cm}{0.5pt}\\
+    + startNew(String): boolean\\
+    + enterItem(int, int): boolean\\
+    + updateTotal(): double\\
+    + coupon(String): boolean\\
+    + removeItems(int): boolean\\
+    + creditCard(String): boolean\\
+    + getTotal(): double\\
+    + getCart(): List<Item>\\
+    \# abstract endPOS(String): double\\
+    \# abstract deleteTempItem(int): void\\
+    \# abstract retrieveTemp(String): void
+};
+
+\node [class] (POS) at (0,-9) {
+    \textbf{POS}\\
+    \rule{3.3cm}{0.5pt}\\
+    \rule{3.3cm}{0.5pt}\\
+    + POS()\\
+    + endPOS(String): double\\
+    + deleteTempItem(int): void\\
+    + retrieveTemp(String): void
+};
+
+\node [class] (POR) at (4,-9) {
+    \textbf{POR}\\
+    \rule{3.3cm}{0.5pt}\\
+    - phoneNum: long\\
+    \rule{3.3cm}{0.5pt}\\
+    + POR(long)\\
+    + endPOS(String): double\\
+    + deleteTempItem(int): void\\
+    + retrieveTemp(String): void
+};
+
+\node [class] (POH) at (8,-9) {
+    \textbf{POH}\\
+    \rule{3.3cm}{0.5pt}\\
+    - phone: long\\
+    - returnList: List<ReturnItem>\\
+    \rule{3.3cm}{0.5pt}\\
+    + POH()\\
+    + POH(long)\\
+    + endPOS(String): double\\
+    + deleteTempItem(int): void\\
+    + retrieveTemp(String): void
+};
+
+% Inventory Layer
+\node [class] (Inventory) at (12,-6) {
+    \textbf{<<Singleton>>}\\
+    \textbf{Inventory}\\
+    \rule{3.3cm}{0.5pt}\\
+    - uniqueInstance: Inventory\\
+    \rule{3.3cm}{0.5pt}\\
+    + getInstance(): Inventory\\
+    + accessInventory(String, List<Item>): boolean\\
+    + updateInventory(String, List<Item>, List<Item>, boolean): void
+};
+
+\node [class] (Item) at (12,-9) {
+    \textbf{Item}\\
+    \rule{3.3cm}{0.5pt}\\
+    - itemID: int\\
+    - itemName: String\\
+    - price: float\\
+    - amount: int\\
+    \rule{3.3cm}{0.5pt}\\
+    + Item(int, String, float, int)\\
+    + getItemID(): int\\
+    + getItemName(): String\\
+    + getPrice(): float\\
+    + getAmount(): int\\
+    + updateAmount(int): void
+};
+
+% Customer Management
+\node [class] (Management) at (16,-6) {
+    \textbf{Management}\\
+    \rule{3.3cm}{0.5pt}\\
+    - userDatabase: String\\
+    \rule{3.3cm}{0.5pt}\\
+    + Management()\\
+    + checkUser(Long): Boolean\\
+    + createUser(Long): boolean\\
+    + getLatestReturnDate(Long): List<ReturnItem>\\
+    + addRental(long, List<Item>): void\\
+    + updateRentalStatus(long, List<ReturnItem>): void
+};
+
+\node [class] (ReturnItem) at (16,-9) {
+    \textbf{ReturnItem}\\
+    \rule{3.3cm}{0.5pt}\\
+    - itemID: int\\
+    - daysSinceReturn: int\\
+    \rule{3.3cm}{0.5pt}\\
+    + ReturnItem(int, int)\\
+    + getItemID(): int\\
+    + getDays(): int
+};
+
+% UI Layer
+\node [class] (CashierInterface) at (0,-12) {
+    \textbf{Cashier\_Interface}\\
+    \rule{3.3cm}{0.5pt}\\
+    - saleButton: JButton\\
+    - rentalButton: JButton\\
+    - returnButton: JButton\\
+    - transaction: Transaction\_Interface\\
+    - system1: POSSystem\\
+    \rule{3.3cm}{0.5pt}\\
+    + Cashier\_Interface(POSSystem)
+};
+
+\node [class] (TransactionInterface) at (4,-12) {
+    \textbf{Transaction\_Interface}\\
+    \rule{3.3cm}{0.5pt}\\
+    - pointOfSale: PointOfSale\\
+    \rule{3.3cm}{0.5pt}\\
+    + Transaction\_Interface(String, POSSystem)
+};
+
+\node [class] (EnterItemInterface) at (8,-12) {
+    \textbf{EnterItem\_Interface}\\
+    \rule{3.3cm}{0.5pt}\\
+    - pointOfSale: PointOfSale\\
+    \rule{3.3cm}{0.5pt}\\
+    + EnterItem\_Interface(PointOfSale)
+};
+
+\node [class] (PaymentInterface) at (12,-12) {
+    \textbf{Payment\_Interface}\\
+    \rule{3.3cm}{0.5pt}\\
+    - pointOfSale: PointOfSale\\
+    \rule{3.3cm}{0.5pt}\\
+    + Payment\_Interface(PointOfSale, POSSystem)
+};
+
+% Relationships - Inheritance
+\draw [inheritance] (LoginInterface) -- (ActionListener);
+\draw [inheritance] (AdminInterface) -- (ActionListener);
+\draw [inheritance] (AddEmployeeInterface) -- (ActionListener);
+\draw [inheritance] (UpdateEmployeeInterface) -- (ActionListener);
+\draw [inheritance] (CashierInterface) -- (ActionListener);
+\draw [inheritance] (TransactionInterface) -- (ActionListener);
+\draw [inheritance] (EnterItemInterface) -- (ActionListener);
+\draw [inheritance] (PaymentInterface) -- (ActionListener);
+
+\draw [inheritance] (POS) -- (PointOfSale);
+\draw [inheritance] (POR) -- (PointOfSale);
+\draw [inheritance] (POH) -- (PointOfSale);
+
+% Relationships - Association
+\draw [association] (Register) -- node[above, font=\tiny] {creates} (LoginInterface);
+\draw [association] (LoginInterface) -- node[above, font=\tiny] {uses} (POSSystem);
+\draw [association] (POSSystem) -- node[left, font=\tiny] {manages} (Employee);
+\draw [association] (POSSystem) -- node[above, font=\tiny] {creates} (POS);
+\draw [association] (POSSystem) -- node[above, font=\tiny] {creates} (POR);
+\draw [association] (POSSystem) -- node[above, font=\tiny] {creates} (POH);
+
+\draw [association] (EmployeeManagement) -- node[left, font=\tiny] {manages} (Employee);
+\draw [association] (AdminInterface) -- node[above, font=\tiny] {uses} (EmployeeManagement);
+\draw [association] (AddEmployeeInterface) -- node[above, font=\tiny] {uses} (EmployeeManagement);
+\draw [association] (UpdateEmployeeInterface) -- node[above, font=\tiny] {uses} (EmployeeManagement);
+
+\draw [association] (PointOfSale) -- node[left, font=\tiny] {uses} (Inventory);
+\draw [association] (PointOfSale) -- node[left, font=\tiny] {contains} (Item);
+\draw [association] (Inventory) -- node[right, font=\tiny] {manages} (Item);
+
+\draw [association] (POR) -- node[above, font=\tiny] {uses} (Management);
+\draw [association] (POH) -- node[above, font=\tiny] {uses} (Management);
+\draw [association] (Management) -- node[right, font=\tiny] {returns} (ReturnItem);
+
+\draw [association] (CashierInterface) -- node[left, font=\tiny] {uses} (POSSystem);
+\draw [association] (CashierInterface) -- node[above, font=\tiny] {creates} (TransactionInterface);
+\draw [association] (TransactionInterface) -- node[above, font=\tiny] {uses} (PointOfSale);
+\draw [association] (EnterItemInterface) -- node[above, font=\tiny] {uses} (PointOfSale);
+\draw [association] (PaymentInterface) -- node[above, font=\tiny] {uses} (PointOfSale);
+
+\end{tikzpicture}
+}
+\end{center}
+
+\newpage
+
+\section{Class Diagram Legend}
+
+\begin{itemize}
+    \item \textbf{Blue boxes} - Regular classes
+    \item \textbf{Red dashed boxes} - Abstract classes
+    \item \textbf{Green rounded boxes} - Interfaces
+    \item \textbf{Solid arrows with triangle} - Inheritance (extends/implements)
+    \item \textbf{Solid arrows} - Association (uses/creates/manages)
+    \item \textbf{<<Singleton>>} - Design pattern notation
+    \item \textbf{<<abstract>>} - Abstract class notation
+\end{itemize}
+
+\section{Key Relationships}
+
+\begin{description}
+    \item[Inheritance Hierarchy] 
+    \begin{itemize}
+        \item All GUI interfaces implement \texttt{ActionListener}
+        \item \texttt{POS}, \texttt{POR}, and \texttt{POH} extend \texttt{PointOfSale}
+    \end{itemize}
+    
+    \item[Singleton Pattern]
+    \begin{itemize}
+        \item \texttt{Inventory} uses Singleton pattern to ensure single instance
+    \end{itemize}
+    
+    \item[Abstract Factory Pattern]
+    \begin{itemize}
+        \item \texttt{PointOfSale} serves as abstract factory
+        \item \texttt{POS}, \texttt{POR}, \texttt{POH} are concrete implementations
+    \end{itemize}
+    
+    \item[Main Associations]
+    \begin{itemize}
+        \item \texttt{Register} creates \texttt{Login\_Interface}
+        \item \texttt{POSSystem} manages authentication and creates transaction handlers
+        \item \texttt{PointOfSale} uses \texttt{Inventory} and contains \texttt{Item} objects
+        \item \texttt{Management} handles customer and rental operations
+        \item UI classes interact with business logic classes
+    \end{itemize}
+\end{description}
+
+\end{document}
+

@@ -1,0 +1,604 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+
+\geometry{margin=1in}
+
+% Code listing style
+\lstset{
+    basicstyle=\ttfamily\small,
+    breaklines=true,
+    frame=single,
+    backgroundcolor=\color{gray!10},
+    keywordstyle=\color{blue},
+    commentstyle=\color{green!60!black},
+    stringstyle=\color{red},
+    numbers=left,
+    numberstyle=\tiny\color{gray}
+}
+
+% Header and Footer
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{Legacy POS System Analysis}
+\fancyhead[R]{\today}
+\fancyfoot[C]{\thepage}
+
+% Title formatting
+\titleformat{\section}
+{\Large\bfseries}
+{\thesection}{1em}{}
+[\titlerule]
+
+\titleformat{\subsection}
+{\large\bfseries}
+{\thesubsection}{1em}{}
+
+\title{
+    \vspace{2cm}
+    \Huge\textbf{Legacy Point of Sale System}\\
+    \vspace{0.5cm}
+    \Large Inventory Analysis and System Overview Report
+    \vspace{1cm}
+}
+
+\author{
+    System Re-engineering Analysis\\
+    \vspace{0.3cm}
+    \small Prepared for Modern Web-Based System Migration
+}
+
+\date{\today}
+
+\begin{document}
+
+\maketitle
+\thispagestyle{empty}
+\newpage
+
+\tableofcontents
+\newpage
+
+\section{Executive Summary}
+
+This document provides a comprehensive inventory analysis of the legacy Point of Sale (POS) system developed by SG Technologies. The system was originally built as a Java-based desktop application for the CSE216 Software Engineering course (Alpha Release, December 2015). This analysis is conducted to support the re-engineering effort to transform the legacy system into a modern web-based application.
+
+\subsection{Key Findings}
+\begin{itemize}
+    \item \textbf{Technology Stack}: Java Swing-based desktop application with file-based data persistence
+    \item \textbf{Architecture}: Object-oriented design with Abstract Factory and Singleton design patterns
+    \item \textbf{Core Modules}: 8 main functional modules identified
+    \item \textbf{User Interfaces}: 8 Swing-based GUI interfaces for different system functions
+    \item \textbf{Data Storage}: Text file-based database system with 7 primary data files
+    \item \textbf{Transaction Types}: Sale, Rental, and Return processing capabilities
+\end{itemize}
+
+\section{System Overview}
+
+\subsection{System Purpose}
+The SG Technologies POS System is a comprehensive retail management solution designed to handle:
+\begin{itemize}
+    \item Point of Sale transactions (sales)
+    \item Rental item management
+    \item Return processing with late fee calculations
+    \item Employee management and authentication
+    \item Inventory management
+    \item Customer database management
+    \item Transaction logging and invoice generation
+\end{itemize}
+
+\subsection{System Architecture}
+The system follows a layered architecture pattern:
+\begin{enumerate}
+    \item \textbf{Presentation Layer}: Java Swing GUI interfaces
+    \item \textbf{Business Logic Layer}: Core Java classes implementing business rules
+    \item \textbf{Data Access Layer}: File I/O operations for text-based database files
+\end{enumerate}
+
+\subsection{Entry Point}
+The system entry point is the \texttt{Register} class, which initializes the \texttt{Login\_Interface} for user authentication.
+
+\section{Module Inventory}
+
+\subsection{Core System Modules}
+
+\subsubsection{1. Authentication and Authorization Module}
+\textbf{Primary Classes:}
+\begin{itemize}
+    \item \texttt{POSSystem.java} - Main system controller and authentication handler
+    \item \texttt{Login\_Interface.java} - User login GUI
+\end{itemize}
+
+\textbf{Functionality:}
+\begin{itemize}
+    \item Employee authentication via username and password
+    \item Role-based access control (Cashier vs Admin)
+    \item Session management and logging
+    \item Temporary transaction recovery
+\end{itemize}
+
+\textbf{Key Methods:}
+\begin{itemize}
+    \item \texttt{logIn(String userAuth, String passAuth)} - Returns status code (0: invalid, 1: cashier, 2: admin)
+    \item \texttt{logOut(String pos)} - Logs user logout with timestamp
+    \item \texttt{continueFromTemp(long phone)} - Recovers interrupted transactions
+\end{itemize}
+
+\subsubsection{2. Employee Management Module}
+\textbf{Primary Classes:}
+\begin{itemize}
+    \item \texttt{Employee.java} - Employee data model
+    \item \texttt{EmployeeManagement.java} - Employee CRUD operations
+    \item \texttt{Admin\_Interface.java} - Admin dashboard GUI
+    \item \texttt{AddEmployee\_Interface.java} - Add employee GUI
+    \item \texttt{UpdateEmployee\_Interface.java} - Update employee GUI
+\end{itemize}
+
+\textbf{Functionality:}
+\begin{itemize}
+    \item Add new employees (Cashier or Admin roles)
+    \item Update employee information (password, position, name)
+    \item Delete employees from the system
+    \item List all employees
+\end{itemize}
+
+\textbf{Key Methods:}
+\begin{itemize}
+    \item \texttt{add(String name, String password, boolean employee)} - Creates new employee
+    \item \texttt{update(String username, String password, String position, String name)} - Updates employee
+    \item \texttt{delete(String username)} - Removes employee
+    \item \texttt{getEmployeeList()} - Retrieves all employees
+\end{itemize}
+
+\subsubsection{3. Point of Sale Transaction Module}
+\textbf{Primary Classes:}
+\begin{itemize}
+    \item \texttt{PointOfSale.java} - Abstract base class for POS operations
+    \item \texttt{POS.java} - Sale transaction handler
+    \item \texttt{POR.java} - Rental transaction handler
+    \item \texttt{POH.java} - Return transaction handler
+    \item \texttt{Transaction\_Interface.java} - Transaction GUI
+    \item \texttt{EnterItem\_Interface.java} - Item entry GUI
+    \item \texttt{Payment\_Interface.java} - Payment processing GUI
+    \item \texttt{Cashier\_Interface.java} - Cashier dashboard GUI
+\end{itemize}
+
+\textbf{Functionality:}
+\begin{itemize}
+    \item Process sales transactions with tax calculation
+    \item Handle rental transactions with customer tracking
+    \item Process returns with late fee calculations
+    \item Apply coupon discounts (10\% discount)
+    \item Credit card validation
+    \item Transaction cart management (add/remove items)
+    \item Temporary transaction storage for recovery
+\end{itemize}
+
+\textbf{Key Methods:}
+\begin{itemize}
+    \item \texttt{enterItem(int itemID, int amount)} - Adds item to transaction
+    \item \texttt{removeItems(int itemID)} - Removes item from transaction
+    \item \texttt{updateTotal()} - Calculates running total
+    \item \texttt{coupon(String couponNo)} - Applies coupon discount
+    \item \texttt{endPOS(String textFile)} - Finalizes transaction
+    \item \texttt{creditCard(String card)} - Validates credit card number
+\end{itemize}
+
+\textbf{Design Pattern:} Abstract Factory Pattern - \texttt{PointOfSale} serves as abstract factory with concrete implementations: \texttt{POS}, \texttt{POR}, and \texttt{POH}.
+
+\subsubsection{4. Inventory Management Module}
+\textbf{Primary Classes:}
+\begin{itemize}
+    \item \texttt{Inventory.java} - Inventory singleton manager
+    \item \texttt{Item.java} - Item data model
+\end{itemize}
+
+\textbf{Functionality:}
+\begin{itemize}
+    \item Access inventory database
+    \item Update inventory quantities (decrease for sales/rentals, increase for returns)
+    \item Maintain item information (ID, name, price, quantity)
+\end{itemize}
+
+\textbf{Key Methods:}
+\begin{itemize}
+    \item \texttt{accessInventory(String databaseFile, List<Item> databaseItem)} - Loads inventory from file
+    \item \texttt{updateInventory(String databaseFile, List<Item> transactionItem, List<Item> databaseItem, boolean takeFromInventory)} - Updates inventory quantities
+\end{itemize}
+
+\textbf{Design Pattern:} Singleton Pattern - Ensures only one inventory instance exists system-wide.
+
+\subsubsection{5. Customer Management Module}
+\textbf{Primary Classes:}
+\begin{itemize}
+    \item \texttt{Management.java} - Customer and rental management
+    \item \texttt{ReturnItem.java} - Return item data model
+\end{itemize}
+
+\textbf{Functionality:}
+\begin{itemize}
+    \item Check if customer exists in database (by phone number)
+    \item Create new customer accounts
+    \item Track rental history and return dates
+    \item Calculate days overdue for late returns
+    \item Update rental status upon return
+    \item Retrieve outstanding returns for a customer
+\end{itemize}
+
+\textbf{Key Methods:}
+\begin{itemize}
+    \item \texttt{checkUser(Long phone)} - Verifies customer existence
+    \item \texttt{createUser(Long phone)} - Creates new customer record
+    \item \texttt{getLatestReturnDate(Long phone)} - Gets outstanding returns with days overdue
+    \item \texttt{addRental(long phone, List<Item> rentalList)} - Records rental transaction
+    \item \texttt{updateRentalStatus(long phone, List<ReturnItem> returnedList)} - Marks items as returned
+\end{itemize}
+
+\subsubsection{6. Data Model Classes}
+\textbf{Primary Classes:}
+\begin{itemize}
+    \item \texttt{Item.java} - Represents inventory items
+    \item \texttt{Employee.java} - Represents system employees
+    \item \texttt{ReturnItem.java} - Represents returned items with late fee information
+\end{itemize}
+
+\textbf{Item Attributes:}
+\begin{itemize}
+    \item \texttt{itemID} - Unique item identifier
+    \item \texttt{itemName} - Item name/description
+    \item \texttt{price} - Item price
+    \item \texttt{amount} - Quantity in stock
+\end{itemize}
+
+\textbf{Employee Attributes:}
+\begin{itemize}
+    \item \texttt{username} - Login username
+    \item \texttt{name} - Employee full name
+    \item \texttt{position} - Role (Cashier or Admin)
+    \item \texttt{password} - Login password
+\end{itemize}
+
+\textbf{ReturnItem Attributes:}
+\begin{itemize}
+    \item \texttt{itemID} - Item identifier
+    \item \texttt{daysSinceReturn} - Days overdue
+\end{itemize}
+
+\section{Database Structure}
+
+The system uses a text file-based database architecture. All database files are located in the \texttt{Database/} directory.
+
+\subsection{Database Files}
+
+\begin{longtable}{|p{4cm}|p{10cm}|}
+\hline
+\textbf{File Name} & \textbf{Purpose and Format} \\
+\hline
+\endfirsthead
+\hline
+\textbf{File Name} & \textbf{Purpose and Format} \\
+\hline
+\endhead
+\hline
+\texttt{employeeDatabase.txt} & Stores employee information. Format: \texttt{username position firstName lastName password} (space-separated) \\
+\hline
+\texttt{itemDatabase.txt} & Stores inventory items. Format: \texttt{itemID itemName price quantity} (space-separated) \\
+\hline
+\texttt{userDatabase.txt} & Stores customer information and rental history. Format: \texttt{phoneNumber itemID1,returnDate1,returned1 itemID2,returnDate2,returned2 ...} \\
+\hline
+\texttt{rentalDatabase.txt} & Rental-specific inventory database (separate from sale inventory) \\
+\hline
+\texttt{couponNumber.txt} & Stores valid coupon codes (one per line) \\
+\hline
+\texttt{employeeLogfile.txt} & Logs employee login/logout activities with timestamps \\
+\hline
+\texttt{saleInvoiceRecord.txt} & Records completed sale transactions with timestamps and item details \\
+\hline
+\texttt{returnSale.txt} & Records return transactions \\
+\hline
+\texttt{temp.txt} & Temporary file for storing incomplete transactions (allows recovery after system interruption) \\
+\hline
+\end{longtable}
+
+\subsection{Data Persistence Strategy}
+\begin{itemize}
+    \item \textbf{Storage Format}: Plain text files with space-separated or comma-separated values
+    \item \textbf{Update Mechanism}: Read entire file into memory, modify data structures, rewrite entire file
+    \item \textbf{Concurrency}: No locking mechanism - potential for data corruption in multi-user scenarios
+    \item \textbf{Backup}: No automated backup system
+    \item \textbf{Recovery}: Temporary transaction files allow recovery of interrupted transactions
+\end{itemize}
+
+\section{Design Patterns}
+
+\subsection{Singleton Pattern}
+\textbf{Implementation:} \texttt{Inventory.java}
+\begin{itemize}
+    \item Ensures only one instance of the Inventory class exists
+    \item Provides global access point to inventory operations
+    \item Thread-safe implementation using synchronized method
+\end{itemize}
+
+\subsection{Abstract Factory Pattern}
+\textbf{Implementation:} \texttt{PointOfSale.java} (abstract class) with concrete factories:
+\begin{itemize}
+    \item \texttt{POS} - Factory for sale transactions
+    \item \texttt{POR} - Factory for rental transactions
+    \item \texttt{POH} - Factory for return transactions
+\end{itemize}
+
+All three classes share common transaction processing logic while implementing transaction-specific behaviors.
+
+\section{User Interface Components}
+
+The system includes 8 Swing-based GUI interfaces:
+
+\begin{enumerate}
+    \item \textbf{Login\_Interface} - User authentication screen
+    \item \textbf{Cashier\_Interface} - Main cashier dashboard (Sale, Rental, Return options)
+    \item \textbf{Admin\_Interface} - Admin dashboard (Employee Management)
+    \item \textbf{Transaction\_Interface} - Transaction processing screen
+    \item \textbf{EnterItem\_Interface} - Item entry interface
+    \item \textbf{Payment\_Interface} - Payment processing screen
+    \item \textbf{AddEmployee\_Interface} - Add new employee form
+    \item \textbf{UpdateEmployee\_Interface} - Update employee information form
+\end{enumerate}
+
+\section{Business Logic Details}
+
+\subsection{Tax Calculation}
+\begin{itemize}
+    \item Default tax rate: 6\% (1.06 multiplier)
+    \item Applied to final transaction total before payment
+    \item Tax calculation is hardcoded (no state-based variation in current implementation)
+\end{itemize}
+
+\subsection{Coupon System}
+\begin{itemize}
+    \item Discount rate: 10\% (0.90 multiplier)
+    \item Valid coupon codes stored in \texttt{couponNumber.txt}
+    \item Applied to total price before tax calculation
+\end{itemize}
+
+\subsection{Late Fee Calculation}
+\begin{itemize}
+    \item Formula: \texttt{itemPrice × 0.1 × daysOverdue}
+    \item Applied per item for overdue rentals
+    \item Calculated during return processing
+\end{itemize}
+
+\subsection{Credit Card Validation}
+\begin{itemize}
+    \item Validates 16-digit numeric card numbers
+    \item No external payment gateway integration
+    \item Basic format validation only
+\end{itemize}
+
+\section{Technology Stack}
+
+\subsection{Programming Language}
+\begin{itemize}
+    \item \textbf{Language}: Java
+    \item \textbf{Version}: Java SE (version not explicitly specified, but uses standard libraries)
+\end{itemize}
+
+\subsection{User Interface Framework}
+\begin{itemize}
+    \item \textbf{Framework}: Java Swing (javax.swing)
+    \item \textbf{Components}: JFrame, JButton, JTextField, JPasswordField, JLabel, JOptionPane
+\end{itemize}
+
+\subsection{Data Storage}
+\begin{itemize}
+    \item \textbf{Type}: File-based storage
+    \item \textbf{Format}: Plain text files
+    \item \textbf{I/O}: Java FileReader, FileWriter, BufferedReader, BufferedWriter
+\end{itemize}
+
+\subsection{Build System}
+\begin{itemize}
+    \item \textbf{Build Tool}: Apache Ant (build.xml)
+    \item \textbf{IDE}: NetBeans (nbproject directory structure)
+    \item \textbf{Packaging}: JAR file (SGTechnologies.jar)
+\end{itemize}
+
+\section{System Limitations and Technical Debt}
+
+\subsection{Identified Limitations}
+\begin{enumerate}
+    \item \textbf{No Database Management System}: File-based storage lacks ACID properties
+    \item \textbf{No Concurrency Control}: Multiple users can cause data corruption
+    \item \textbf{No Data Validation}: Limited input validation and error handling
+    \item \textbf{No Security}: Passwords stored in plain text
+    \item \textbf{No Network Capability}: Desktop-only application
+    \item \textbf{No Reporting}: Limited reporting and analytics capabilities
+    \item \textbf{No Backup System}: No automated backup or recovery mechanisms
+    \item \textbf{Platform Dependency}: Java Swing may have cross-platform rendering issues
+    \item \textbf{No API Layer}: Business logic tightly coupled with UI
+    \item \textbf{No Testing Framework}: Limited unit testing infrastructure
+\end{enumerate}
+
+\subsection{Code Quality Issues}
+\begin{itemize}
+    \item Commented-out code for Windows path handling
+    \item Inconsistent error handling
+    \item Hardcoded file paths
+    \item Limited exception handling
+    \item No logging framework (uses System.out.println)
+\end{itemize}
+
+\section{Module Dependencies}
+
+\subsection{Dependency Graph}
+\begin{itemize}
+    \item \texttt{Register} → \texttt{Login\_Interface} → \texttt{POSSystem}
+    \item \texttt{POSSystem} → \texttt{Employee}, \texttt{POS}, \texttt{POR}, \texttt{POH}
+    \item \texttt{PointOfSale} → \texttt{Inventory}, \texttt{Item}
+    \item \texttt{POS/POR/POH} → \texttt{PointOfSale}, \texttt{Management}
+    \item \texttt{Management} → \texttt{ReturnItem}
+    \item \texttt{EmployeeManagement} → \texttt{Employee}
+    \item All Interfaces → Corresponding business logic classes
+\end{itemize}
+
+\section{Recommendations for Modern Web-Based System}
+
+\subsection{Architecture Recommendations}
+\begin{enumerate}
+    \item \textbf{Adopt MVC/MVP Pattern}: Separate concerns between Model, View, and Controller
+    \item \textbf{Implement RESTful API}: Create API layer for business logic
+    \item \textbf{Use Modern Framework}: Consider Spring Boot or similar for backend
+    \item \textbf{Frontend Framework}: React, Vue.js, or Angular for modern UI
+    \item \textbf{Database Migration}: Migrate to PostgreSQL or MySQL with proper schema design
+\end{enumerate}
+
+\subsection{Technology Stack Recommendations}
+\begin{itemize}
+    \item \textbf{Backend}: Spring Boot (Java) or Node.js/Express
+    \item \textbf{Frontend}: React.js or Vue.js
+    \item \textbf{Database}: PostgreSQL or MySQL
+    \item \textbf{Authentication}: JWT tokens with bcrypt password hashing
+    \item \textbf{API}: RESTful API with OpenAPI documentation
+    \item \textbf{Testing}: JUnit, Jest, or similar testing frameworks
+    \item \textbf{Version Control}: Git with proper branching strategy
+\end{itemize}
+
+\subsection{Feature Enhancements}
+\begin{itemize}
+    \item Real-time inventory updates
+    \item Advanced reporting and analytics dashboard
+    \item Multi-store support
+    \item Barcode scanning integration
+    \item Receipt printing capabilities
+    \item Email/SMS notifications
+    \item Customer loyalty program
+    \item Advanced search and filtering
+    \item Audit trail and compliance logging
+    \item Mobile-responsive design
+\end{itemize}
+
+\section{Module Migration Strategy}
+
+\subsection{Phase 1: Core Infrastructure}
+\begin{itemize}
+    \item Set up database schema
+    \item Implement authentication service
+    \item Create API framework
+    \item Set up development environment
+\end{itemize}
+
+\subsection{Phase 2: Data Migration}
+\begin{itemize}
+    \item Develop data migration scripts
+    \item Migrate employee data
+    \item Migrate inventory data
+    \item Migrate customer and rental data
+    \item Validate data integrity
+\end{itemize}
+
+\subsection{Phase 3: Core Modules}
+\begin{itemize}
+    \item Inventory Management API
+    \item Employee Management API
+    \item Customer Management API
+    \item Transaction Processing API
+\end{itemize}
+
+\subsection{Phase 4: User Interface}
+\begin{itemize}
+    \item Login/Authentication UI
+    \item Admin Dashboard
+    \item Cashier Dashboard
+    \item Transaction Processing UI
+    \item Employee Management UI
+\end{itemize}
+
+\subsection{Phase 5: Advanced Features}
+\begin{itemize}
+    \item Reporting and Analytics
+    \item Real-time notifications
+    \item Mobile optimization
+    \item Integration with external systems
+\end{itemize}
+
+\section{Conclusion}
+
+The legacy POS system demonstrates a functional but dated architecture that requires significant modernization for web deployment. The system's modular design provides a solid foundation for re-engineering, but the file-based data persistence and desktop-only interface must be replaced with modern web technologies.
+
+Key priorities for the migration include:
+\begin{enumerate}
+    \item Implementing proper database management
+    \item Creating a secure authentication system
+    \item Developing a RESTful API architecture
+    \item Building a responsive web interface
+    \item Implementing comprehensive testing
+    \item Ensuring data migration integrity
+\end{enumerate}
+
+This analysis provides the foundation for creating a detailed migration plan and technical specification for the modern web-based POS system.
+
+\section{Appendix: Class Summary Table}
+
+\begin{longtable}{|p{5cm}|p{9cm}|}
+\hline
+\textbf{Class Name} & \textbf{Purpose} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Class Name} & \textbf{Purpose} \\
+\hline
+\endhead
+\hline
+\texttt{Register} & Application entry point, initializes login interface \\
+\hline
+\texttt{POSSystem} & Main system controller, handles authentication and session management \\
+\hline
+\texttt{Login\_Interface} & User login GUI interface \\
+\hline
+\texttt{Employee} & Employee data model \\
+\hline
+\texttt{EmployeeManagement} & Employee CRUD operations \\
+\hline
+\texttt{Admin\_Interface} & Admin dashboard GUI \\
+\hline
+\texttt{AddEmployee\_Interface} & Add employee form GUI \\
+\hline
+\texttt{UpdateEmployee\_Interface} & Update employee form GUI \\
+\hline
+\texttt{PointOfSale} & Abstract base class for POS operations \\
+\hline
+\texttt{POS} & Sale transaction handler \\
+\hline
+\texttt{POR} & Rental transaction handler \\
+\hline
+\texttt{POH} & Return transaction handler \\
+\hline
+\texttt{Transaction\_Interface} & Transaction processing GUI \\
+\hline
+\texttt{EnterItem\_Interface} & Item entry GUI \\
+\hline
+\texttt{Payment\_Interface} & Payment processing GUI \\
+\hline
+\texttt{Cashier\_Interface} & Cashier dashboard GUI \\
+\hline
+\texttt{Inventory} & Inventory management singleton \\
+\hline
+\texttt{Item} & Item data model \\
+\hline
+\texttt{Management} & Customer and rental management \\
+\hline
+\texttt{ReturnItem} & Return item data model with late fee information \\
+\hline
+\end{longtable}
+
+\end{document}
+

@@ -1,0 +1,168 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{geometry}
+\usepackage{tikz}
+\usepackage{adjustbox}
+\usepackage{rotating}
+
+\geometry{margin=0.5in, landscape}
+
+\title{Legacy POS System - Class Diagram}
+\author{}
+\date{}
+
+\begin{document}
+
+\maketitle
+\thispagestyle{empty}
+
+\section*{Complete System Class Diagram}
+
+\begin{center}
+\adjustbox{width=1.2\textwidth,center}{
+\begin{tikzpicture}[
+    class/.style={rectangle, draw=black, fill=blue!10, text width=3cm, text centered, minimum height=0.8cm, font=\scriptsize},
+    abstract/.style={rectangle, draw=black, fill=red!10, text width=3cm, text centered, minimum height=0.8cm, font=\scriptsize, dashed},
+    interface/.style={rectangle, draw=black, fill=green!10, text width=3cm, text centered, minimum height=0.8cm, font=\scriptsize, rounded corners},
+    inherit/.style={->, >=open triangle 90, thick},
+    assoc/.style={->, >=stealth, thick},
+    label/.style={font=\tiny}
+]
+
+% Layer 1: Entry Point
+\node [class] (Register) at (0,14) {\textbf{Register}\\\rule{2.8cm}{0.3pt}\\+ main()};
+
+% Layer 2: Authentication
+\node [interface] (ActionListener) at (4,14) {\textbf{ActionListener}\\\rule{2.8cm}{0.3pt}\\+ actionPerformed()};
+
+\node [class] (LoginInterface) at (8,14) {\textbf{Login\_Interface}\\\rule{2.8cm}{0.3pt}\\- username\\- password\\- System};
+
+\node [class] (POSSystem) at (12,14) {\textbf{POSSystem}\\\rule{2.8cm}{0.3pt}\\- employees\\- username\\+ logIn()\\+ logOut()};
+
+% Layer 3: Employee Management
+\node [class] (Employee) at (0,11) {\textbf{Employee}\\\rule{2.8cm}{0.3pt}\\- username\\- name\\- position\\- password};
+
+\node [class] (EmployeeMgmt) at (4,11) {\textbf{EmployeeManagement}\\\rule{2.8cm}{0.3pt}\\- employees\\+ add()\\+ delete()\\+ update()};
+
+\node [class] (AdminInterface) at (8,11) {\textbf{Admin\_Interface}\\\rule{2.8cm}{0.3pt}\\- employeeManagement};
+
+\node [class] (AddEmpInterface) at (12,11) {\textbf{AddEmployee\_Interface}\\\rule{2.8cm}{0.3pt}\\- employeeManagement};
+
+\node [class] (UpdateEmpInterface) at (16,11) {\textbf{UpdateEmployee\_Interface}\\\rule{2.8cm}{0.3pt}\\- employeeManagement};
+
+% Layer 4: Point of Sale
+\node [abstract] (PointOfSale) at (6,8) {\textbf{<<abstract>>}\\\textbf{PointOfSale}\\\rule{2.8cm}{0.3pt}\\\# totalPrice\\\# inventory\\\# transactionItem\\+ enterItem()\\+ updateTotal()\\+ coupon()};
+
+\node [class] (POS) at (0,5) {\textbf{POS}\\\rule{2.8cm}{0.3pt}\\+ endPOS()\\+ deleteTempItem()\\+ retrieveTemp()};
+
+\node [class] (POR) at (4,5) {\textbf{POR}\\\rule{2.8cm}{0.3pt}\\- phoneNum\\+ endPOS()\\+ deleteTempItem()};
+
+\node [class] (POH) at (8,5) {\textbf{POH}\\\rule{2.8cm}{0.3pt}\\- phone\\- returnList\\+ endPOS()\\+ deleteTempItem()};
+
+% Layer 5: Inventory
+\node [class] (Inventory) at (12,8) {\textbf{<<Singleton>>}\\\textbf{Inventory}\\\rule{2.8cm}{0.3pt}\\- uniqueInstance\\+ getInstance()\\+ accessInventory()\\+ updateInventory()};
+
+\node [class] (Item) at (12,5) {\textbf{Item}\\\rule{2.8cm}{0.3pt}\\- itemID\\- itemName\\- price\\- amount};
+
+% Layer 6: Customer Management
+\node [class] (Management) at (16,8) {\textbf{Management}\\\rule{2.8cm}{0.3pt}\\- userDatabase\\+ checkUser()\\+ createUser()\\+ addRental()\\+ updateRentalStatus()};
+
+\node [class] (ReturnItem) at (16,5) {\textbf{ReturnItem}\\\rule{2.8cm}{0.3pt}\\- itemID\\- daysSinceReturn};
+
+% Layer 7: UI
+\node [class] (CashierInterface) at (0,2) {\textbf{Cashier\_Interface}\\\rule{2.8cm}{0.3pt}\\- saleButton\\- rentalButton\\- transaction\\- system1};
+
+\node [class] (TransactionInterface) at (4,2) {\textbf{Transaction\_Interface}\\\rule{2.8cm}{0.3pt}\\- pointOfSale};
+
+\node [class] (EnterItemInterface) at (8,2) {\textbf{EnterItem\_Interface}\\\rule{2.8cm}{0.3pt}\\- pointOfSale};
+
+\node [class] (PaymentInterface) at (12,2) {\textbf{Payment\_Interface}\\\rule{2.8cm}{0.3pt}\\- pointOfSale};
+
+% Inheritance relationships
+\draw [inherit] (LoginInterface) -- (ActionListener);
+\draw [inherit] (AdminInterface) -- (ActionListener);
+\draw [inherit] (AddEmpInterface) -- (ActionListener);
+\draw [inherit] (UpdateEmpInterface) -- (ActionListener);
+\draw [inherit] (CashierInterface) -- (ActionListener);
+\draw [inherit] (TransactionInterface) -- (ActionListener);
+\draw [inherit] (EnterItemInterface) -- (ActionListener);
+\draw [inherit] (PaymentInterface) -- (ActionListener);
+
+\draw [inherit] (POS) -- (PointOfSale);
+\draw [inherit] (POR) -- (PointOfSale);
+\draw [inherit] (POH) -- (PointOfSale);
+
+% Association relationships
+\draw [assoc] (Register) -- node[label, above] {creates} (LoginInterface);
+\draw [assoc] (LoginInterface) -- node[label, above] {uses} (POSSystem);
+\draw [assoc] (POSSystem) -- node[label, left] {manages} (Employee);
+\draw [assoc] (POSSystem) -- node[label, above] {creates} (POS);
+\draw [assoc] (POSSystem) -- node[label, above] {creates} (POR);
+\draw [assoc] (POSSystem) -- node[label, above] {creates} (POH);
+
+\draw [assoc] (EmployeeMgmt) -- node[label, left] {manages} (Employee);
+\draw [assoc] (AdminInterface) -- node[label, above] {uses} (EmployeeMgmt);
+\draw [assoc] (AddEmpInterface) -- node[label, above] {uses} (EmployeeMgmt);
+\draw [assoc] (UpdateEmpInterface) -- node[label, above] {uses} (EmployeeMgmt);
+
+\draw [assoc] (PointOfSale) -- node[label, left] {uses} (Inventory);
+\draw [assoc] (PointOfSale) -- node[label, left] {contains} (Item);
+\draw [assoc] (Inventory) -- node[label, right] {manages} (Item);
+
+\draw [assoc] (POR) -- node[label, above] {uses} (Management);
+\draw [assoc] (POH) -- node[label, above] {uses} (Management);
+\draw [assoc] (Management) -- node[label, right] {returns} (ReturnItem);
+
+\draw [assoc] (CashierInterface) -- node[label, left] {uses} (POSSystem);
+\draw [assoc] (CashierInterface) -- node[label, above] {creates} (TransactionInterface);
+\draw [assoc] (TransactionInterface) -- node[label, above] {uses} (PointOfSale);
+\draw [assoc] (EnterItemInterface) -- node[label, above] {uses} (PointOfSale);
+\draw [assoc] (PaymentInterface) -- node[label, above] {uses} (PointOfSale);
+
+\end{tikzpicture}
+}
+\end{center}
+
+\vspace{1cm}
+
+\section*{Legend}
+
+\begin{itemize}
+    \item \textbf{Blue boxes} - Regular classes
+    \item \textbf{Red dashed boxes} - Abstract classes
+    \item \textbf{Green rounded boxes} - Interfaces
+    \item \textbf{Solid arrows with triangle} - Inheritance (extends/implements)
+    \item \textbf{Solid arrows} - Association (uses/creates/manages)
+    \item \textbf{<<Singleton>>} - Design pattern notation
+    \item \textbf{<<abstract>>} - Abstract class notation
+\end{itemize}
+
+\section*{Key Design Patterns}
+
+\begin{description}
+    \item[Singleton Pattern] \texttt{Inventory} class ensures only one instance exists system-wide.
+    
+    \item[Abstract Factory Pattern] \texttt{PointOfSale} serves as abstract factory with three concrete implementations:
+    \begin{itemize}
+        \item \texttt{POS} - Sale transactions
+        \item \texttt{POR} - Rental transactions
+        \item \texttt{POH} - Return transactions
+    \end{itemize}
+    
+    \item[Observer Pattern] All GUI interfaces implement \texttt{ActionListener} for event handling.
+\end{description}
+
+\section*{System Layers}
+
+\begin{enumerate}
+    \item \textbf{Entry Point}: \texttt{Register} initializes the application
+    \item \textbf{Authentication Layer}: \texttt{Login\_Interface} and \texttt{POSSystem} handle user authentication
+    \item \textbf{Employee Management}: Classes for managing employee data and admin operations
+    \item \textbf{Business Logic}: \texttt{PointOfSale} hierarchy handles all transaction types
+    \item \textbf{Data Layer}: \texttt{Inventory}, \texttt{Item}, \texttt{Management}, and \texttt{ReturnItem} manage data
+    \item \textbf{Presentation Layer}: GUI interfaces for user interaction
+\end{enumerate}
+
+\end{document}
+

@@ -1,0 +1,388 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{float}
+\usepackage{caption}
+
+\geometry{margin=1in}
+
+% Code listing style
+\lstset{
+    basicstyle=\ttfamily\small,
+    breaklines=true,
+    frame=single,
+    backgroundcolor=\color{gray!10},
+    keywordstyle=\color{blue},
+    commentstyle=\color{green!60!black},
+    stringstyle=\color{red},
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    language=TypeScript
+}
+
+% Header and Footer
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{Chapter 5: Database Schema and Data Migration}
+\fancyhead[R]{\today}
+\fancyfoot[C]{\thepage}
+
+% Title formatting
+\titleformat{\section}
+{\Large\bfseries}
+{\thesection}{1em}{}
+[\titlerule]
+
+\titleformat{\subsection}
+{\large\bfseries}
+{\thesubsection}{1em}{}
+
+\begin{document}
+
+\section{Database Schema and Data Migration}
+
+This chapter documents the MongoDB database schema design and the data migration strategy employed to transfer data from the legacy text file-based storage system to the new MongoDB database. The migration process ensures data integrity while transforming the flat file structure into a normalized, relational document database.
+
+\subsection{MongoDB Collections}
+
+The re-engineered system uses MongoDB collections that map to the core entities in the POS system. Each collection is defined using Mongoose schemas with proper validation, indexing, and relationship constraints.
+
+\subsubsection{Employees Collection}
+
+\textbf{Collection Name:} \texttt{employees}\\
+\textbf{Model:} \texttt{EmployeeModel}
+
+The employees collection stores employee authentication and profile information. This collection replaces the legacy \texttt{employeeDatabase.txt} file with significant security improvements.
+
+\begin{itemize}
+    \item \texttt{username}: String, required, unique, indexed - Employee login identifier
+    \item \texttt{name}: String, required - Employee full name
+    \item \texttt{position}: String, required, enum ["Admin", "Cashier"] - Employee role
+    \item \texttt{passwordHash}: String, required - Bcrypt-hashed password (never plain text)
+    \item \texttt{createdAt}: Date, automatic - Record creation timestamp
+    \item \texttt{updatedAt}: Date, automatic - Last update timestamp
+\end{itemize}
+
+\textbf{Key Features:}
+\begin{itemize}
+    \item Unique index on \texttt{username} ensures no duplicate accounts
+    \item Password hashing addresses the critical security vulnerability in the legacy system
+    \item Enum constraint on \texttt{position} ensures only valid roles are stored
+    \item Automatic timestamps provide audit trail
+\end{itemize}
+
+\subsubsection{Products Collection}
+
+\textbf{Collection Name:} \texttt{products}\\
+\textbf{Model:} \texttt{ProductModel}
+
+The products collection manages the inventory catalog, replacing \texttt{itemDatabase.txt} with enhanced features.
+
+\begin{itemize}
+    \item \texttt{legacyItemId}: Number, indexed - Original item ID from legacy system (for migration tracking)
+    \item \texttt{name}: String, required, indexed - Product name
+    \item \texttt{price}: Number, required, min: 0 - Unit price
+    \item \texttt{stockQuantity}: Number, required, min: 0 - Available inventory quantity
+    \item \texttt{category}: String, optional - Product category for organization
+    \item \texttt{isRental}: Boolean, default: false - Flag indicating if product can be rented
+    \item \texttt{createdAt}: Date, automatic - Record creation timestamp
+    \item \texttt{updatedAt}: Date, automatic - Last update timestamp
+\end{itemize}
+
+\textbf{Key Features:}
+\begin{itemize}
+    \item \texttt{legacyItemId} preserves mapping to original system for data migration and compatibility
+    \item Minimum value constraints prevent negative prices or stock quantities
+    \item Index on \texttt{name} enables fast product search functionality
+    \item \texttt{isRental} flag allows differentiation between sale-only and rental-capable products
+\end{itemize}
+
+\subsubsection{Customers and Rentals Collections}
+
+\textbf{Customers Collection:} \texttt{customers}\\
+\textbf{Model:} \texttt{CustomerModel}
+
+The customers collection stores basic customer information, extracted from the legacy \texttt{userDatabase.txt}.
+
+\begin{itemize}
+    \item \texttt{phone}: String, required, unique, indexed - Customer phone number (primary identifier)
+    \item \texttt{name}: String, optional - Customer name (if available)
+    \item \texttt{createdAt}: Date, automatic - Record creation timestamp
+    \item \texttt{updatedAt}: Date, automatic - Last update timestamp
+\end{itemize}
+
+\textbf{Rentals Collection:} \texttt{rentals}\\
+\textbf{Model:} \texttt{RentalModel}
+
+The rentals collection manages rental transactions and return status, replacing the embedded rental data in \texttt{userDatabase.txt}.
+
+\begin{itemize}
+    \item \texttt{customer}: ObjectId, required, ref: "Customer" - Reference to customer document
+    \item \texttt{items}: Array of embedded documents:
+    \begin{itemize}
+        \item \texttt{product}: ObjectId, ref: "Product" - Reference to product
+        \item \texttt{productNameSnapshot}: String - Product name at time of rental
+        \item \texttt{quantity}: Number - Number of items rented
+    \end{itemize}
+    \item \texttt{rentedAt}: Date, default: Date.now - Rental creation timestamp
+    \item \texttt{dueDate}: Date, required - Expected return date
+    \item \texttt{returnedAt}: Date, optional - Actual return timestamp
+    \item \texttt{isReturned}: Boolean, default: false - Return status flag
+    \item \texttt{createdAt}: Date, automatic - Record creation timestamp
+    \item \texttt{updatedAt}: Date, automatic - Last update timestamp
+\end{itemize}
+
+\textbf{Key Features:}
+\begin{itemize}
+    \item Separation of customers and rentals into distinct collections improves data normalization
+    \item Embedded items array preserves rental details while maintaining referential integrity
+    \item \texttt{productNameSnapshot} ensures historical accuracy even if product details change
+    \item Index on \texttt{customer} enables fast rental history queries
+    \item Index on \texttt{isReturned} optimizes queries for active rentals
+\end{itemize}
+
+\subsubsection{Sales and Coupons Collections}
+
+\textbf{Sales Collection:} \texttt{sales}\\
+\textbf{Model:} \texttt{SaleModel}
+
+The sales collection records all completed sale transactions, replacing \texttt{saleInvoiceRecord.txt} with structured data.
+
+\begin{itemize}
+    \item \texttt{items}: Array of embedded documents:
+    \begin{itemize}
+        \item \texttt{product}: ObjectId, ref: "Product" - Reference to product
+        \item \texttt{productNameSnapshot}: String - Product name at time of sale
+        \item \texttt{unitPrice}: Number - Price at time of sale
+        \item \texttt{quantity}: Number - Quantity sold
+        \item \texttt{lineTotal}: Number - Calculated line total (unitPrice × quantity)
+    \end{itemize}
+    \item \texttt{subtotal}: Number, required - Sum of all line totals before tax
+    \item \texttt{taxRate}: Number, required - Tax rate applied (e.g., 0.06 for 6\%)
+    \item \texttt{totalWithTax}: Number, required - Final total including tax
+    \item \texttt{couponCode}: String, optional - Coupon code applied (if any)
+    \item \texttt{cashier}: ObjectId, ref: "Employee" - Reference to employee who processed sale
+    \item \texttt{type}: String, enum ["Sale", "ReturnUnsatisfactory"], default: "Sale" - Transaction type
+    \item \texttt{createdAt}: Date, automatic - Transaction timestamp
+    \item \texttt{updatedAt}: Date, automatic - Last update timestamp
+\end{itemize}
+
+\textbf{Coupons Collection:} \texttt{coupons}\\
+\textbf{Model:} \texttt{CouponModel}
+
+The coupons collection manages discount codes, replacing \texttt{couponNumber.txt} with enhanced functionality.
+
+\begin{itemize}
+    \item \texttt{code}: String, required, unique, indexed - Coupon code
+    \item \texttt{discountRate}: Number, required - Discount percentage (e.g., 0.10 for 10\%)
+    \item \texttt{isActive}: Boolean, default: true - Enable/disable flag
+    \item \texttt{createdAt}: Date, automatic - Record creation timestamp
+    \item \texttt{updatedAt}: Date, automatic - Last update timestamp
+\end{itemize}
+
+\textbf{Key Features:}
+\begin{itemize}
+    \item Embedded items array in sales preserves complete transaction details atomically
+    \item \texttt{productNameSnapshot} ensures historical accuracy for reporting
+    \item Reference to \texttt{cashier} provides audit trail for all transactions
+    \item \texttt{type} field supports both regular sales and return transactions
+    \item Index on \texttt{createdAt} enables efficient date-range queries for reports
+    \item \texttt{isActive} flag in coupons allows enabling/disabling without deletion
+\end{itemize}
+
+\subsection{Migration Strategy}
+
+The data migration from legacy text files to MongoDB was implemented using a dedicated migration script located at \texttt{backend/src/scripts/migrateLegacy.ts}. The migration process ensures data integrity, handles edge cases, and transforms data formats appropriately.
+
+\subsubsection{Migration Script Overview}
+
+The migration script performs the following high-level operations:
+
+\begin{enumerate}
+    \item Connects to MongoDB using the new configuration layer
+    \item Reads legacy text files from the \texttt{Database/} directory
+    \item Parses data according to legacy file formats
+    \item Transforms and validates data
+    \item Inserts or updates records in MongoDB collections
+    \item Handles duplicates and data validation errors
+\end{enumerate}
+
+\subsubsection{Employee Migration}
+
+The script migrates employee data from \texttt{employeeDatabase.txt}:
+
+\begin{lstlisting}[style=typescript]
+async function migrateEmployees(): Promise<void> {
+  const file = path.join(env.legacyBasePath, "Database", "employeeDatabase.txt");
+  const lines = await readLines(file);
+
+  for (const line of lines) {
+    const parts = line.split(" ");
+    if (parts.length < 5) continue;
+    const username = parts[0];
+    const position = parts[1] as "Admin" | "Cashier";
+    const name = `${parts[2]} ${parts[3]}`;
+    const passwordPlain = parts[4];
+    const passwordHash = await bcrypt.hash(passwordPlain, 10);
+
+    await EmployeeModel.updateOne(
+      { username },
+      { username, name, position, passwordHash },
+      { upsert: true }
+    );
+  }
+}
+\end{lstlisting}
+
+\textbf{Key Transformations:}
+\begin{itemize}
+    \item Password hashing: Plain text passwords are hashed using bcrypt with 10 salt rounds
+    \item Name concatenation: First and last names are combined into a single \texttt{name} field
+    \item Upsert operation: Uses \texttt{updateOne} with \texttt{upsert: true} to handle existing records
+    \item Validation: Skips malformed lines (less than 5 space-separated parts)
+\end{itemize}
+
+\subsubsection{Product Migration}
+
+The script migrates product data from \texttt{itemDatabase.txt}:
+
+\begin{lstlisting}[style=typescript]
+async function migrateProducts(): Promise<void> {
+  const file = path.join(env.legacyBasePath, "Database", "itemDatabase.txt");
+  const lines = await readLines(file);
+
+  for (const line of lines) {
+    const parts = line.split(" ");
+    if (parts.length < 4) continue;
+    const legacyItemId = Number(parts[0]);
+    const name = parts[1];
+    const price = Number(parts[2]);
+    const stockQuantity = Number(parts[3]);
+
+    await ProductModel.updateOne(
+      { legacyItemId },
+      { legacyItemId, name, price, stockQuantity },
+      { upsert: true }
+    );
+  }
+}
+\end{lstlisting}
+
+\textbf{Key Transformations:}
+\begin{itemize}
+    \item Type conversion: String values are converted to appropriate numeric types
+    \item Legacy ID preservation: \texttt{legacyItemId} field maintains mapping to original system
+    \item Upsert operation: Prevents duplicate products while allowing updates
+\end{itemize}
+
+\subsubsection{Customer Migration}
+
+The script migrates customer data from \texttt{userDatabase.txt}:
+
+\begin{lstlisting}[style=typescript]
+async function migrateCustomers(): Promise<void> {
+  const file = path.join(env.legacyBasePath, "Database", "userDatabase.txt");
+  const lines = await readLines(file);
+  if (lines.length === 0) return;
+
+  // First line is a header comment describing format
+  const [, ...dataLines] = lines;
+
+  for (const line of dataLines) {
+    const firstToken = line.split(" ")[0];
+    if (!/^\d+$/.test(firstToken)) continue;
+    const phone = firstToken;
+    await CustomerModel.updateOne(
+      { phone },
+      { phone },
+      { upsert: true }
+    );
+  }
+}
+\end{lstlisting}
+
+\textbf{Key Transformations:}
+\begin{itemize}
+    \item Phone extraction: First token (phone number) is extracted from each line
+    \item Validation: Only lines starting with numeric phone numbers are processed
+    \item Minimal records: Creates basic customer records (phone only) since legacy format didn't store names
+    \item Header skipping: First line (format description) is skipped
+\end{itemize}
+
+\textbf{Note:} Rental history from \texttt{userDatabase.txt} would require additional parsing logic to extract item IDs, return dates, and return status. This can be implemented as a separate migration step if historical rental data is required.
+
+\subsubsection{Migration Execution}
+
+The migration script is executed using:
+
+\begin{lstlisting}[style=typescript]
+npm run migrate-legacy
+\end{lstlisting}
+
+Or directly with:
+
+\begin{lstlisting}[style=typescript]
+ts-node-dev --transpile-only src/scripts/migrateLegacy.ts
+\end{lstlisting}
+
+\textbf{Migration Process:}
+\begin{enumerate}
+    \item Script connects to MongoDB using connection string from environment variables
+    \item Migrates employees (with password hashing)
+    \item Migrates products (preserving legacy IDs)
+    \item Migrates customers (extracting phone numbers)
+    \item Logs completion status
+    \item Exits with appropriate status code
+\end{enumerate}
+
+\subsubsection{Historical Data Migration}
+
+The migration script focuses on core operational data (employees, products, customers). Historical transaction logs can be migrated separately if required:
+
+\begin{itemize}
+    \item \texttt{saleInvoiceRecord.txt}: Can be parsed and imported into the \texttt{sales} collection for historical reporting
+    \item \texttt{employeeLogfile.txt}: Can be imported into a separate audit log collection if compliance requires
+    \item \texttt{returnSale.txt}: Can be imported as \texttt{type: "ReturnUnsatisfactory"} sales
+\end{itemize}
+
+These historical migrations follow the same pattern: read file, parse format, transform data, insert into MongoDB with appropriate schema mapping.
+
+\subsection{Migration Validation}
+
+After migration, the following validations should be performed:
+
+\begin{itemize}
+    \item \textbf{Record Counts}: Verify that the number of migrated records matches legacy file line counts (accounting for headers and malformed lines)
+    \item \textbf{Data Integrity}: Check that all required fields are populated
+    \item \textbf{Password Verification}: Test that migrated employees can authenticate with original passwords
+    \item \textbf{Legacy ID Mapping}: Verify that \texttt{legacyItemId} values match original item IDs
+    \item \textbf{Uniqueness}: Confirm that unique constraints (username, phone) are properly enforced
+\end{itemize}
+
+\subsection{Summary}
+
+The database schema design and migration strategy successfully transform the legacy file-based storage into a modern, scalable MongoDB database. Key achievements include:
+
+\begin{itemize}
+    \item \textbf{Security}: Passwords are properly hashed, addressing critical vulnerabilities
+    \item \textbf{Data Integrity}: Schema validation and constraints ensure data quality
+    \item \textbf{Normalization}: Separation of customers and rentals improves data organization
+    \item \textbf{Extensibility}: Schema design supports future enhancements
+    \item \textbf{Historical Preservation}: Legacy IDs and snapshots maintain data lineage
+    \item \textbf{Performance}: Proper indexing optimizes query performance
+\end{itemize}
+
+The migration process is idempotent (can be run multiple times safely) and handles edge cases gracefully, ensuring a smooth transition from the legacy system to the re-engineered architecture.
+
+\end{document}
+

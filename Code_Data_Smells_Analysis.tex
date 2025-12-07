@@ -1,0 +1,695 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{caption}
+
+\geometry{margin=1in}
+
+% Code listing style
+\lstset{
+    basicstyle=\ttfamily\small,
+    breaklines=true,
+    frame=single,
+    backgroundcolor=\color{gray!10},
+    keywordstyle=\color{blue},
+    commentstyle=\color{green!60!black},
+    stringstyle=\color{red},
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    language=Java
+}
+
+% Header and Footer
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{Code and Data Smells Analysis}
+\fancyhead[R]{\today}
+\fancyfoot[C]{\thepage}
+
+% Title formatting
+\titleformat{\section}
+{\Large\bfseries}
+{\thesection}{1em}{}
+[\titlerule]
+
+\titleformat{\subsection}
+{\large\bfseries}
+{\thesubsection}{1em}{}
+
+\begin{document}
+
+\section{Code Smells and Data Smells Analysis}
+
+This section documents the identified code smells and data smells found in the legacy POS system codebase. Each smell is documented with its location, description, and impact on code quality and maintainability.
+
+\subsection{Code Smells}
+
+Code smells are indicators of potential problems in the code that may not be bugs but suggest design or implementation issues that could lead to maintenance difficulties.
+
+\subsubsection{1. Magic Numbers}
+\textbf{Location:} Multiple files
+\begin{itemize}
+    \item \texttt{PointOfSale.java}, Line 8: \texttt{private static float discount = 0.90f;}
+    \item \texttt{PointOfSale.java}, Line 10: \texttt{public double tax=1.06;}
+    \item \texttt{POH.java}, Line 114: \texttt{itemPrice * 0.1 * daysOverdue}
+    \item \texttt{Payment\_Interface.java}, Line 211: \texttt{* 0.1 *}
+\end{itemize}
+
+\textbf{Description:} Hardcoded numeric values scattered throughout the code without named constants. The tax rate (1.06), discount rate (0.90), and late fee multiplier (0.1) are embedded directly in the code.
+
+\textbf{Impact:} Makes the code difficult to maintain. If business rules change (e.g., tax rate increases), developers must search and replace values across multiple files, increasing the risk of errors.
+
+\textbf{Recommendation:} Extract magic numbers into named constants:
+\begin{lstlisting}
+public static final double TAX_RATE = 1.06;
+public static final float COUPON_DISCOUNT = 0.90f;
+public static final double LATE_FEE_MULTIPLIER = 0.1;
+\end{lstlisting}
+
+\subsubsection{2. Dead Code}
+\textbf{Location:} Multiple files
+\begin{itemize}
+    \item \texttt{POSSystem.java}, Lines 22-27: Commented-out Windows path handling code
+    \item \texttt{PointOfSale.java}, Lines 19-25: Commented-out OS detection code
+    \item \texttt{PointOfSale.java}, Lines 125-171: Entire commented-out method \texttt{checkInt()}, \texttt{checkDouble()}, and \texttt{taxCalculator()}
+    \item \texttt{Management.java}, Lines 95-108: Multiple commented-out \texttt{System.out.println} statements
+    \item \texttt{POR.java}, Line 24: Commented-out debug statement
+    \item \texttt{POSSystem.java}, Lines 108, 115, 123: Commented-out debug statements
+\end{itemize}
+
+\textbf{Description:} Significant amounts of commented-out code remain in the codebase, including entire methods and conditional blocks.
+
+\textbf{Impact:} 
+\begin{itemize}
+    \item Reduces code readability
+    \item Confuses developers about what code is actually used
+    \item Increases maintenance burden
+    \item Suggests incomplete refactoring or uncertainty about code removal
+\end{itemize}
+
+\textbf{Recommendation:} Remove all commented-out code. If needed for reference, use version control history instead.
+
+\subsubsection{3. Empty Catch Blocks}
+\textbf{Location:} 
+\begin{itemize}
+    \item \texttt{Management.java}, Line 272: \texttt{catch(IOException e)\{\}}
+    \item \texttt{Management.java}, Line 376: \texttt{catch(IOException e)\{\}}
+    \item \texttt{Inventory.java}, Line 111: \texttt{catch(IOException e)\{\}}
+\end{itemize}
+
+\textbf{Description:} Exception handlers that silently swallow exceptions without any logging, error handling, or user notification.
+
+\textbf{Impact:}
+\begin{itemize}
+    \item Errors are hidden, making debugging extremely difficult
+    \item Data corruption or loss may occur silently
+    \item Violates fail-fast principle
+    \item Makes it impossible to diagnose production issues
+\end{itemize}
+
+\textbf{Example from Management.java:}
+\begin{lstlisting}
+catch(IOException e){}
+{
+}
+\end{lstlisting}
+
+\textbf{Recommendation:} Always log exceptions and handle them appropriately:
+\begin{lstlisting}
+catch(IOException e) {
+    logger.error("Failed to write to database", e);
+    throw new DatabaseException("Unable to save data", e);
+}
+\end{lstlisting}
+
+\subsubsection{4. System.out.println for Logging}
+\textbf{Location:} Throughout the codebase (63 occurrences found)
+\begin{itemize}
+    \item \texttt{POSSystem.java}: Lines 49, 54, 77, 102, 159
+    \item \texttt{Management.java}: Lines 57, 61, 130, 141, 145, 195, 227, 249, 253, 353, 357
+    \item \texttt{Inventory.java}: Lines 51, 57
+    \item \texttt{PointOfSale.java}: Lines 100, 104, 129, 141, 151, 155
+    \item \texttt{POS.java}: Lines 38, 42, 88, 120, 124
+    \item \texttt{POR.java}: Lines 45, 49, 93, 94, 107, 111
+    \item \texttt{POH.java}: Lines 62, 66, 91, 116, 118, 143, 144, 158, 162
+    \item \texttt{EmployeeManagement.java}: Lines 37, 80, 85, 144, 148, 190, 196
+\end{itemize}
+
+\textbf{Description:} The codebase uses \texttt{System.out.println()} for all logging and error messages instead of a proper logging framework.
+
+\textbf{Impact:}
+\begin{itemize}
+    \item No log levels (DEBUG, INFO, WARN, ERROR)
+    \item Cannot control logging output (file vs console)
+    \item No timestamps or context information
+    \item Difficult to filter or search logs
+    \item Performance impact in production
+    \item Debug statements left in production code
+\end{itemize}
+
+\textbf{Example from Management.java, Line 227:}
+\begin{lstlisting}
+System.out.println("comparing "+ nextPhone+" == "+ phone);
+\end{lstlisting}
+
+\textbf{Recommendation:} Use a logging framework (e.g., SLF4J with Logback):
+\begin{lstlisting}
+private static final Logger logger = LoggerFactory.getLogger(Management.class);
+logger.debug("Comparing phone numbers: {} == {}", nextPhone, phone);
+\end{lstlisting}
+
+\subsubsection{5. Long Methods}
+\textbf{Location:}
+\begin{itemize}
+    \item \texttt{Management.java}, \texttt{addRental()} method: Lines 200-277 (78 lines)
+    \item \texttt{Management.java}, \texttt{updateRentalStatus()} method: Lines 280-382 (103 lines)
+    \item \texttt{Management.java}, \texttt{getLatestReturnDate()} method: Lines 66-150 (85 lines)
+    \item \texttt{POSSystem.java}, \texttt{continueFromTemp()} method: Lines 93-143 (51 lines)
+\end{itemize}
+
+\textbf{Description:} Methods that exceed reasonable length (typically 20-30 lines), containing multiple responsibilities and complex nested logic.
+
+\textbf{Impact:}
+\begin{itemize}
+    \item Difficult to understand and test
+    \item High cyclomatic complexity
+    \item Multiple responsibilities violate Single Responsibility Principle
+    \item Hard to reuse code segments
+    \item Increased bug risk
+\end{itemize}
+
+\textbf{Example:} The \texttt{addRental()} method in \texttt{Management.java} reads files, parses data, modifies data structures, and writes files all in one method.
+
+\textbf{Recommendation:} Break down into smaller, focused methods:
+\begin{itemize}
+    \item \texttt{readUserDatabase()} - File reading logic
+    \item \texttt{findUserRecord()} - User lookup logic
+    \item \texttt{updateUserRecord()} - Data modification logic
+    \item \texttt{writeUserDatabase()} - File writing logic
+\end{itemize}
+
+\subsubsection{6. Code Duplication}
+\textbf{Location:} File I/O operations repeated across multiple classes
+\begin{itemize}
+    \item File reading pattern in: \texttt{POSSystem.java}, \texttt{Management.java}, \texttt{Inventory.java}, \texttt{EmployeeManagement.java}
+    \item File writing pattern in: \texttt{Management.java}, \texttt{Inventory.java}, \texttt{EmployeeManagement.java}
+    \item Exception handling pattern duplicated throughout
+\end{itemize}
+
+\textbf{Description:} Similar code patterns for file operations are repeated across multiple classes without abstraction.
+
+\textbf{Impact:}
+\begin{itemize}
+    \item Violates DRY (Don't Repeat Yourself) principle
+    \item Bug fixes must be applied in multiple places
+    \item Inconsistent error handling
+    \item Increased maintenance burden
+\end{itemize}
+
+\textbf{Recommendation:} Create a \texttt{FileDatabaseService} class to centralize file I/O operations:
+\begin{lstlisting}
+public class FileDatabaseService {
+    public List<String> readLines(String filePath) throws IOException { ... }
+    public void writeLines(String filePath, List<String> lines) throws IOException { ... }
+}
+\end{lstlisting}
+
+\subsubsection{7. Hardcoded File Paths}
+\textbf{Location:} Throughout the codebase
+\begin{itemize}
+    \item \texttt{POSSystem.java}, Line 10: \texttt{"Database/employeeDatabase.txt"}
+    \item \texttt{PointOfSale.java}, Line 15: \texttt{"Database/couponNumber.txt"}
+    \item \texttt{PointOfSale.java}, Line 17: \texttt{"Database/temp.txt"}
+    \item \texttt{Management.java}, Line 8: \texttt{"Database/userDatabase.txt"}
+    \item \texttt{EmployeeManagement.java}, Line 7: \texttt{"Database/employeeDatabase.txt"}
+\end{itemize}
+
+\textbf{Description:} Database file paths are hardcoded as string literals throughout the codebase.
+
+\textbf{Impact:}
+\begin{itemize}
+    \item Difficult to change database location
+    \item Cannot support multiple environments (dev, test, prod)
+    \item Paths may break when code is moved
+    \item No configuration flexibility
+\end{itemize}
+
+\textbf{Recommendation:} Use configuration files or environment variables:
+\begin{lstlisting}
+public class DatabaseConfig {
+    public static final String DB_PATH = System.getProperty("db.path", "Database/");
+    public static final String EMPLOYEE_DB = DB_PATH + "employeeDatabase.txt";
+}
+\end{lstlisting}
+
+\subsubsection{8. Poor Error Messages}
+\textbf{Location:} Exception handling throughout
+\begin{itemize}
+    \item \texttt{Management.java}, Line 57: \texttt{"cannot open userDB"}
+    \item \texttt{Management.java}, Line 61: \texttt{"ioexception"}
+    \item \texttt{Management.java}, Line 195: \texttt{"cannot write to userDB"}
+    \item \texttt{Inventory.java}, Line 51: Generic file error messages
+\end{itemize}
+
+\textbf{Description:} Error messages are generic, uninformative, and don't provide context about what went wrong or where.
+
+\textbf{Impact:}
+\begin{itemize}
+    \item Difficult to diagnose issues
+    \item No context about which operation failed
+    \item No information about file paths or data involved
+    \item Poor user experience
+\end{itemize}
+
+\textbf{Recommendation:} Provide detailed, contextual error messages:
+\begin{lstlisting}
+throw new IOException("Failed to read user database at: " + userDatabase + 
+    ". Error: " + e.getMessage(), e);
+\end{lstlisting}
+
+\subsubsection{9. Tight Coupling}
+\textbf{Location:} Business logic classes directly performing file I/O
+\begin{itemize}
+    \item \texttt{Management.java}: Direct file operations in business logic
+    \item \texttt{Inventory.java}: File I/O mixed with inventory logic
+    \item \texttt{EmployeeManagement.java}: File operations in employee management
+\end{itemize}
+
+\textbf{Description:} Business logic classes are tightly coupled to file system implementation, making it impossible to change storage mechanism without modifying business logic.
+
+\textbf{Impact:}
+\begin{itemize}
+    \item Violates Dependency Inversion Principle
+    \item Cannot easily switch to database storage
+    \item Difficult to unit test (requires file system)
+    \item Business logic cannot be reused with different storage
+\end{itemize}
+
+\textbf{Recommendation:} Introduce repository pattern:
+\begin{lstlisting}
+public interface UserRepository {
+    User findById(Long phone);
+    void save(User user);
+}
+\end{lstlisting}
+
+\subsubsection{10. God Class}
+\textbf{Location:} \texttt{Management.java} (387 lines)
+
+\textbf{Description:} The \texttt{Management} class has too many responsibilities:
+\begin{itemize}
+    \item User database operations
+    \item Rental tracking
+    \item Return date calculations
+    \item File I/O operations
+    \item Date parsing and formatting
+\end{itemize}
+
+\textbf{Impact:}
+\begin{itemize}
+    \item Violates Single Responsibility Principle
+    \item Difficult to understand and maintain
+    \item High risk of bugs when modifying
+    \item Difficult to test
+\end{itemize}
+
+\textbf{Recommendation:} Split into focused classes:
+\begin{itemize}
+    \item \texttt{UserRepository} - User data access
+    \item \texttt{RentalService} - Rental business logic
+    \item \texttt{ReturnCalculator} - Return date calculations
+\end{itemize}
+
+\subsubsection{11. Primitive Obsession}
+\textbf{Location:} Data parsing throughout
+\begin{itemize}
+    \item \texttt{Management.java}, Line 88: \texttt{Long.parseLong(line.split(" ")[0])}
+    \item \texttt{Management.java}, Line 102: \texttt{line.split(" ")[i].split(",")[2]}
+    \item \texttt{POSSystem.java}, Line 39: \texttt{lineSort = line.split(" ")}
+\end{itemize}
+
+\textbf{Description:} Complex data structures are represented as strings and parsed using string manipulation, rather than using proper data models.
+
+\textbf{Impact:}
+\begin{itemize}
+    \item Error-prone parsing logic
+    \item No type safety
+    \item Difficult to validate data
+    \item Fragile code (breaks if format changes)
+\end{itemize}
+
+\textbf{Example from Management.java:}
+\begin{lstlisting}
+// Parsing: "phoneNumber itemID1,returnDate1,returned1 itemID2,returnDate2,returned2"
+String returnedBool = (line.split(" ")[i]).split(",")[2];
+\end{lstlisting}
+
+\textbf{Recommendation:} Use proper data models and serialization:
+\begin{lstlisting}
+public class RentalRecord {
+    private int itemId;
+    private LocalDate returnDate;
+    private boolean returned;
+    // Proper parsing and validation
+}
+\end{lstlisting}
+
+\subsubsection{12. Inconsistent Naming Conventions}
+\textbf{Location:} Throughout codebase
+\begin{itemize}
+    \item Classes: \texttt{Login\_Interface} (underscore) vs \texttt{PointOfSale} (camelCase)
+    \item Variables: Mix of abbreviations and full names
+    \item Methods: Inconsistent verb usage
+\end{itemize}
+
+\textbf{Description:} Inconsistent use of naming conventions makes code harder to read and understand.
+
+\textbf{Impact:}
+\begin{itemize}
+    \item Reduces code readability
+    \item Makes codebase appear unprofessional
+    \item Confuses developers
+\end{itemize}
+
+\textbf{Recommendation:} Follow Java naming conventions consistently:
+\begin{itemize}
+    \item Classes: PascalCase (e.g., \texttt{LoginInterface})
+    \item Methods: camelCase (e.g., \texttt{getUserById()})
+    \item Constants: UPPER\_SNAKE\_CASE
+\end{itemize}
+
+\subsection{Data Smells}
+
+Data smells indicate problems with how data is stored, accessed, validated, or secured in the system.
+
+\subsubsection{1. Plain Text Password Storage}
+\textbf{Location:} 
+\begin{itemize}
+    \item \texttt{Employee.java}: Password stored as plain string
+    \item \texttt{EmployeeManagement.java}, Line 28: \texttt{toWrite = ... + password}
+    \item \texttt{POSSystem.java}, Line 41: Password read from file and stored in memory
+\end{itemize}
+
+\textbf{Description:} User passwords are stored in plain text in the database file without any encryption or hashing.
+
+\textbf{Impact:}
+\begin{itemize}
+    \item Critical security vulnerability
+    \item Anyone with file access can see all passwords
+    \item Passwords can be easily stolen
+    \item Violates security best practices
+    \item Potential legal and compliance issues
+\end{itemize}
+
+\textbf{Example from employeeDatabase.txt format:}
+\begin{lstlisting}
+username position firstName lastName password
+\end{lstlisting}
+
+\textbf{Recommendation:} Use password hashing (bcrypt, Argon2):
+\begin{lstlisting}
+String hashedPassword = BCrypt.hashpw(password, BCrypt.gensalt());
+// Store only the hash, never the plain password
+\end{lstlisting}
+
+\subsubsection{2. No Input Validation}
+\textbf{Location:} Throughout the codebase
+\begin{itemize}
+    \item \texttt{PointOfSale.java}, \texttt{enterItem()}: No validation of itemID or amount
+    \item \texttt{Management.java}, \texttt{checkUser()}: No phone number format validation
+    \item \texttt{EmployeeManagement.java}, \texttt{add()}: No password strength validation
+    \item \texttt{PointOfSale.java}, \texttt{creditCard()}: Only length check, no Luhn algorithm
+\end{itemize}
+
+\textbf{Description:} The system accepts user input without proper validation, allowing invalid or malicious data to enter the system.
+
+\textbf{Impact:}
+\begin{itemize}
+    \item Data corruption risk
+    \item Security vulnerabilities (injection attacks)
+    \item System crashes from invalid data
+    \item Poor user experience
+\end{itemize}
+
+\textbf{Example:} \texttt{creditCard()} only checks length, not validity:
+\begin{lstlisting}
+public boolean creditCard(String card) {
+    int length = card.length();
+    if (length != 16) return false;
+    // No Luhn algorithm validation
+}
+\end{lstlisting}
+
+\textbf{Recommendation:} Implement comprehensive validation:
+\begin{lstlisting}
+public void validateItemId(int itemId) {
+    if (itemId <= 0) throw new IllegalArgumentException("Item ID must be positive");
+    if (!inventory.exists(itemId)) throw new ItemNotFoundException(itemId);
+}
+\end{lstlisting}
+
+\subsubsection{3. Inconsistent Data Formats}
+\textbf{Location:} File parsing throughout
+\begin{itemize}
+    \item \texttt{Management.java}: Different parsing strategies for same data
+    \item \texttt{POSSystem.java}, Line 39: Space-separated parsing
+    \item \texttt{Management.java}, Line 102: Comma-separated within space-separated
+\end{itemize}
+
+\textbf{Description:} Data is stored and parsed using inconsistent formats, making the code fragile and error-prone.
+
+\textbf{Impact:}
+\begin{itemize}
+    \item Parsing errors when format is inconsistent
+    \item Difficult to maintain
+    \item Data corruption risk
+    \item Hard to extend or modify
+\end{itemize}
+
+\textbf{Example:} Mixed formats in userDatabase.txt:
+\begin{lstlisting}
+phoneNumber itemID1,date1,true itemID2,date2,false
+\end{lstlisting}
+
+\textbf{Recommendation:} Use consistent format or structured data (JSON, CSV with proper escaping):
+\begin{lstlisting}
+// Use CSV with proper escaping
+phoneNumber,"itemID1,date1,true","itemID2,date2,false"
+\end{lstlisting}
+
+\subsubsection{4. No Data Integrity Checks}
+\textbf{Location:} Data operations throughout
+\begin{itemize}
+    \item \texttt{Inventory.java}: No check if item exists before update
+    \item \texttt{Management.java}: No foreign key validation
+    \item \texttt{EmployeeManagement.java}: No duplicate username check before add
+\end{itemize}
+
+\textbf{Description:} The system performs data operations without checking referential integrity, existence, or constraints.
+
+\textbf{Impact:}
+\begin{itemize}
+    \item Orphaned records
+    \item Data inconsistency
+    \item Invalid references
+    \item System errors from missing data
+\end{itemize}
+
+\textbf{Example:} \texttt{EmployeeManagement.add()} doesn't check for duplicate usernames:
+\begin{lstlisting}
+public void add(String name, String password, boolean employee) {
+    // No check if username already exists
+    int username = (Integer.parseInt(employees.get(employees.size()-1).getUsername())+1);
+}
+\end{lstlisting}
+
+\textbf{Recommendation:} Implement data integrity checks:
+\begin{lstlisting}
+public void add(String name, String password, boolean employee) {
+    if (usernameExists(username)) {
+        throw new DuplicateUsernameException(username);
+    }
+    // ... rest of method
+}
+\end{lstlisting}
+
+\subsubsection{5. File-Based Storage Limitations}
+\textbf{Location:} All data persistence
+\begin{itemize}
+    \item No transaction support
+    \item No atomic operations
+    \item No concurrent access control
+\end{itemize}
+
+\textbf{Description:} Using plain text files for database operations means no ACID properties, transactions, or concurrency control.
+
+\textbf{Impact:}
+\begin{itemize}
+    \item Data corruption in multi-user scenarios
+    \item No rollback capability
+    \item Race conditions
+    \item Partial updates possible
+    \item No data consistency guarantees
+\end{itemize}
+
+\textbf{Example:} \texttt{Management.addRental()} reads entire file, modifies, writes back - no locking:
+\begin{lstlisting}
+// If two users rent simultaneously, one write may overwrite the other
+FileReader fileR = new FileReader(userDatabase);
+// ... modify data ...
+FileWriter fileR = new FileWriter(file.getAbsoluteFile());
+\end{lstlisting}
+
+\textbf{Recommendation:} Migrate to proper database with ACID properties:
+\begin{itemize}
+    \item Use SQLite for simple migration path
+    \item Or PostgreSQL/MySQL for production
+    \item Provides transactions, locking, integrity constraints
+\end{itemize}
+
+\subsubsection{6. No Data Encryption}
+\textbf{Location:} All data files
+\begin{itemize}
+    \item \texttt{employeeDatabase.txt}: Contains sensitive employee data
+    \item \texttt{userDatabase.txt}: Contains customer information
+    \item All files stored in plain text
+\end{itemize}
+
+\textbf{Description:} All sensitive data is stored in unencrypted plain text files.
+
+\textbf{Impact:}
+\begin{itemize}
+    \item Data breach risk
+    \item Compliance violations (GDPR, PCI-DSS)
+    \item Unauthorized access to sensitive information
+    \item Legal liability
+\end{itemize}
+
+\textbf{Recommendation:} Implement encryption at rest:
+\begin{itemize}
+    \item Encrypt sensitive fields before storage
+    \item Use file system encryption
+    \item Implement proper access controls
+\end{itemize}
+
+\subsubsection{7. Hardcoded Database Paths}
+\textbf{Location:} Throughout codebase (see Code Smell \#7)
+
+\textbf{Description:} Database file locations are hardcoded, making it impossible to configure different storage locations.
+
+\textbf{Impact:}
+\begin{itemize}
+    \item Cannot support multiple environments
+    \item Difficult to deploy
+    \item No flexibility for different deployment scenarios
+\end{itemize}
+
+\textbf{Recommendation:} Use configuration management (see Code Smell \#7 recommendation).
+
+\subsubsection{8. No Backup Strategy}
+\textbf{Location:} System-wide
+
+\textbf{Description:} There is no automated backup mechanism for the database files.
+
+\textbf{Impact:}
+\begin{itemize}
+    \item Data loss risk
+    \item No recovery capability
+    \item Business continuity risk
+\end{itemize}
+
+\textbf{Recommendation:} Implement automated backups:
+\begin{itemize}
+    \item Scheduled file backups
+    \item Version control for database files
+    \item Point-in-time recovery capability
+\end{itemize}
+
+\subsubsection{9. Race Conditions}
+\textbf{Location:} File write operations
+\begin{itemize}
+    \item \texttt{Management.java}, \texttt{addRental()}: No file locking
+    \item \texttt{Inventory.java}, \texttt{updateInventory()}: No concurrent access control
+    \item \texttt{EmployeeManagement.java}, \texttt{update()}: No locking mechanism
+\end{itemize}
+
+\textbf{Description:} Multiple processes or threads can access and modify the same file simultaneously, leading to data corruption.
+
+\textbf{Impact:}
+\begin{itemize}
+    \item Data corruption
+    \item Lost updates
+    \item Inconsistent state
+    \item System errors
+\end{itemize}
+
+\textbf{Example:} Two cashiers processing transactions simultaneously:
+\begin{lstlisting}
+// Cashier 1 reads inventory: Item 100 has quantity 5
+// Cashier 2 reads inventory: Item 100 has quantity 5
+// Cashier 1 sells 2, writes: quantity 3
+// Cashier 2 sells 3, writes: quantity 2 (WRONG! Should be 0)
+\end{lstlisting}
+
+\textbf{Recommendation:} Implement proper concurrency control:
+\begin{itemize}
+    \item File locking mechanisms
+    \item Database with row-level locking
+    \item Transaction management
+\end{itemize}
+
+\subsubsection{10. Data Clumps}
+\textbf{Location:} String-based data storage
+\begin{itemize}
+    \item \texttt{Management.java}: Rental data stored as concatenated strings
+    \item \texttt{POSSystem.java}: Employee data as space-separated string
+\end{itemize}
+
+\textbf{Description:} Related data items are stored together as strings rather than as structured objects, making it difficult to work with individual fields.
+
+\textbf{Impact:}
+\begin{itemize}
+    \item Difficult to query specific fields
+    \item Error-prone parsing
+    \item No type safety
+    \item Difficult to validate
+\end{itemize}
+
+\textbf{Example:} Employee record as string:
+\begin{lstlisting}
+"1 Cashier John Doe password123"
+// Must parse to access individual fields
+\end{lstlisting}
+
+\textbf{Recommendation:} Use structured data storage:
+\begin{itemize}
+    \item JSON format
+    \item Proper database with columns
+    \item Object serialization
+\end{itemize}
+
+\section{Summary}
+
+The analysis identified \textbf{12 code smells} and \textbf{10 data smells} throughout the legacy POS system. The most critical issues are:
+
+\begin{enumerate}
+    \item \textbf{Security}: Plain text password storage (Critical)
+    \item \textbf{Data Integrity}: No transactions, race conditions (High)
+    \item \textbf{Maintainability}: Code duplication, long methods, dead code (Medium)
+    \item \textbf{Reliability}: Empty catch blocks, poor error handling (High)
+\end{enumerate}
+
+These smells should be addressed during the re-engineering process to ensure the modern web-based system maintains high code quality, security, and reliability standards.
+
+\end{document}
+
